@@ -5,6 +5,7 @@
   "description": "米家口袋照片打印机 1S 的 Windows 蓝牙打印工具",
   "scripts": {
     "build": "node web/build.cjs",
+    "build:pages": "node web/build.cjs docs/index.html",
     "build:windows": "node web/build.cjs --windows",
     "test": "node tests/browser.cjs"
   },

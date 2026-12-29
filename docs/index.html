@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>口袋冲印室 · 1S 直连版</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="用 Windows 桌面版 Chrome 或 Edge，通过蓝牙连接米家口袋照片打印机 1S。照片在本机预览、调色和打印。">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgdmlld0JveD0iMCAwIDUyIDUyIj48cmVjdCB3aWR0aD0iNTIiIGhlaWdodD0iNTIiIHJ4PSIxNCIgZmlsbD0iI2U4NTgzMCIvPjxyZWN0IHg9IjciIHk9IjMzIiB3aWR0aD0iMzgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjMzEyODI0Ii8+PHBhdGggZmlsbD0iI2ZmZjllZSIgZD0iTTE0IDM4VjEycTAtMyAzLTNoMThxMyAwIDMgM3YyNloiLz48Y2lyY2xlIGN4PSIzMC41IiBjeT0iMTYuNSIgcj0iMy40IiBmaWxsPSIjZmY4NzRlIi8+PHBhdGggZmlsbD0iI2RlNTIyZSIgZD0iTTE3IDI0bDYtNiA3IDcgMi0yIDMgM3Y0SDE3WiIvPjxjaXJjbGUgY3g9IjQwIiBjeT0iMzgiIHI9IjEuMiIgZmlsbD0iI2ZmZjFhYyIvPjwvc3ZnPgo="><style>:root {
+  --bg: #f4f1eb;
+  --paper: #fffdf9;
+  --ink: #302c27;
+  --soft: #746d63;
+  --edge: #dfd9ce;
+  --orange: #d94c23;
+  --mono: Consolas, "SFMono-Regular", monospace;
+  --rail: 391px;
+  --gap: 22px;
+  font-family: system-ui, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  color: var(--ink);
+  font-size: 14px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 580;
+  border-radius: 9px;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+button:hover:not(:disabled) {
+  color: var(--orange);
+}
+button:disabled {
+  cursor: default;
+  color: #aaa49a;
+}
+button:focus-visible,
+input:focus-visible,
+canvas:focus-visible,
+.safety:focus-within i {
+  outline: 3px solid #e963357a;
+  outline-offset: 3px;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+[hidden] {
+  display: none !important;
+}
+.icon {
+  height: 18px;
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+.shell {
+  width: min(1112px, 94%);
+  margin: 0 auto;
+  padding: 25px 0 15px;
+}
+header,
+nav,
+.row,
+.topline,
+.toolbar,
+.safety,
+.tone,
+.slider span,
+.readout,
+footer,
+footer span,
+h2,
+.battery,
+.dialogActions,
+form {
+  display: flex;
+  align-items: center;
+}
+header {
+  gap: 13px;
+  margin: 0 1px 21px;
+}
+.mark {
+  width: 43px;
+  height: 43px;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 780;
+  letter-spacing: -0.8px;
+}
+.subbrand {
+  font-size: 13px;
+  color: var(--soft);
+  border-left: 1px solid #cec8bd;
+  padding-left: 17px;
+  margin-left: 4px;
+}
+nav {
+  margin-left: auto;
+  gap: 20px;
+  color: #5e574e;
+}
+nav button {
+  font-size: 13px;
+  font-weight: 550;
+  padding: 8px 2px;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail);
+  gap: var(--gap);
+}
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 518px;
+  border-radius: 23px;
+  border: 1px solid #dcd4c7;
+  box-shadow:
+    inset 0 3px 9px #79644d1a,
+    0 1px #fff;
+  background-color: #ede8de;
+  background-image:
+    radial-gradient(#82715822 0.85px, transparent 0.95px),
+    linear-gradient(145deg, #fff6, transparent 42%, #aa8e6a0d);
+  background-size:
+    15px 15px,
+    auto;
+  position: relative;
+  isolation: isolate;
+  padding: 28px 0 18px;
+}
+.slot {
+  width: calc(var(--printWidth) + 45px);
+  height: 14px;
+  border-radius: 10px;
+  background: linear-gradient(#fffffb, #e3ded4 43%, #9f9587 74%, #342f2a 82%);
+  box-shadow:
+    0 3px 6px #2215004d,
+    0 0 0 1px #ae9f8873;
+  position: relative;
+  z-index: 1;
+}
+.slot::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  right: 10px;
+  top: 3px;
+  box-shadow: inset 0 1px 1px #58472b9e;
+  background: #efefe6;
+  border-radius: 50%;
+}
+.stage {
+  --printWidth: min(77%, clamp(336px, calc(63vh - 156px), 406px));
+}
+.sheet {
+  width: var(--printWidth);
+  aspect-ratio: 2/3;
+  position: relative;
+  box-shadow:
+    0 18px 28px -11px #4e39264d,
+    0 3px 9px #63533e24;
+  background: white;
+  overflow: hidden;
+  border-radius: 0 0 5px 5px;
+}
+.sheet:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 14px;
+  background: linear-gradient(#33271b27, transparent);
+  pointer-events: none;
+}
+#empty {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  cursor: pointer;
+  background: linear-gradient(150deg, #fffdfa, #fff 65%);
+  border-radius: 0;
+  color: var(--ink);
+}
+#empty:before,
+#guide {
+  content: "";
+  position: absolute;
+  inset: 3.1% 4%;
+  border-radius: 6px;
+  border: 1.5px dashed #ccbaa8;
+  pointer-events: none;
+}
+#empty:hover::before,
+.dragging #empty::before {
+  border-color: var(--orange);
+}
+.postcards {
+  max-width: 53%;
+  height: auto;
+  margin: 0 0 13px;
+  filter: drop-shadow(0 5px 4px #2a130f21);
+  transition: transform 0.2s;
+}
+#empty:hover .postcards {
+  transform: translateY(-4px);
+}
+#empty strong {
+  font-size: 21px;
+  font-weight: 720;
+  letter-spacing: -0.45px;
+}
+#empty small {
+  font: 12px var(--mono);
+  letter-spacing: 1.25px;
+  color: #887e73;
+  margin: 10px 0 24px;
+}
+.choose,
+.primary {
+  background: var(--orange);
+  color: #fff;
+  box-shadow:
+    inset 0 1px #ffffff2e,
+    0 3px 0 #9e3519,
+    0 4px 9px #74321c24;
+}
+.choose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  padding: 11px 21px;
+  border-radius: 11px;
+}
+#empty:hover .choose,
+.primary:hover:not(:disabled) {
+  background: #be3d19;
+  color: white;
+}
+.dimensions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font: 11px var(--mono);
+  letter-spacing: 1.35px;
+  color: #7a7164;
+  margin-top: 21px;
+}
+.dimensions i,
+footer i {
+  width: 3px;
+  height: 3px;
+  background: #a99d8f;
+  border-radius: 50%;
+}
+#canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#canvas:active {
+  cursor: grabbing;
+}
+#guide {
+  border: 1px dashed white;
+  box-shadow:
+    0 0 0 1px #0004,
+    inset 0 0 0 1px #0004,
+    0 0 0 35px #15131121;
+  border-radius: 2px;
+}
+.dragging {
+  outline: 2px dashed var(--orange);
+  outline-offset: -6px;
+}
+.toolbar,
+.card,
+dialog {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  box-shadow:
+    0 3px 5px #67472909,
+    0 1px #fff inset;
+  border-radius: 19px;
+}
+.toolbar {
+  padding: 12px 16px;
+  gap: 5px;
+  border-radius: 16px;
+}
+.toolbar button {
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.toolbar button:hover:not(:disabled),
+#change {
+  background: #f1ede6;
+}
+.toolbar button#change {
+  color: var(--ink);
+}
+.safety {
+  margin: 0 5px 0 auto;
+  gap: 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.safety input {
+  position: absolute;
+  opacity: 0;
+}
+.safety i {
+  width: 34px;
+  height: 20px;
+  border-radius: 16px;
+  background: #afa99f;
+  padding: 3px;
+}
+.safety i:after {
+  display: block;
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #0002;
+}
+.safety input:checked + i {
+  background: var(--orange);
+}
+.safety input:checked + i:after {
+  transform: translateX(14px);
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.card {
+  padding: 19px;
+}
+.device {
+  padding: 14px;
+}
+.screen {
+  background: linear-gradient(125deg, #34332f, #201f1d);
+  color: #fffbf2;
+  border-radius: 13px;
+  padding: 17px 18px;
+  box-shadow:
+    inset 0 2px 4px #0007,
+    inset 0 -1px #000;
+}
+.topline {
+  gap: 8px;
+  font-size: 13px;
+  color: #e4ded3;
+}
+#dot {
+  width: 8px;
+  height: 8px;
+  background: #9e9991;
+  border-radius: 50%;
+}
+#dot[data-kind="ok"] {
+  background: #aedeae;
+  box-shadow: 0 0 7px #aedeae70;
+}
+#dot[data-kind="wait"] {
+  background: #ffc175;
+}
+#dot[data-kind="error"] {
+  background: #ff8569;
+}
+.battery {
+  margin-left: auto;
+  gap: 10px;
+  font: 14px var(--mono);
+}
+.battery i {
+  width: 21px;
+  height: 11px;
+  padding: 2px;
+  border: 1.5px solid #d7d1c7;
+  position: relative;
+  border-radius: 3px;
+}
+.battery i:after {
+  content: "";
+  width: 2px;
+  height: 5px;
+  position: absolute;
+  top: 2px;
+  right: -4px;
+  background: #d7d1c7;
+  border-radius: 0 2px 2px 0;
+}
+.battery em {
+  display: block;
+  background: currentColor;
+  height: 100%;
+  width: 0;
+}
+.model {
+  margin: 17px 0 12px;
+  font-size: 19px;
+  font-weight: 630;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.model code {
+  font: 600 13px var(--mono);
+  letter-spacing: 1px;
+  border-radius: 5px;
+  color: #ffcfaf;
+  padding: 3px 6px;
+  background: #ffffff14;
+}
+.readout {
+  border-top: 1px dashed #ffffff38;
+  padding-top: 11px;
+  font-size: 12px;
+  color: #c3bdb2;
+  justify-content: space-between;
+}
+.connect {
+  border: 1px solid #d6cec1;
+  width: 100%;
+  font-size: 14px;
+  background: linear-gradient(#fffefa, #f8f4ed);
+  box-shadow: 0 2px #ccc2b2;
+  height: 42px;
+  margin: 12px 0 2px;
+}
+.row,
+footer,
+.tone {
+  justify-content: space-between;
+}
+h2 {
+  gap: 9px;
+  font-size: 17px;
+  letter-spacing: -0.3px;
+}
+h2 .icon {
+  width: 19px;
+  height: 19px;
+}
+.row button {
+  font-size: 13px;
+  color: var(--soft);
+  padding: 4px;
+}
+.row button .icon {
+  width: 16px;
+  height: 16px;
+}
+.adjust {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 13px;
+}
+.seg {
+  display: flex;
+  gap: 4px;
+  background: #efebe4;
+  border: 1px solid #e4ded3;
+  border-radius: 11px;
+  padding: 4px;
+}
+.seg button {
+  flex: 1;
+  height: 34px;
+  color: #756e64;
+  font-size: 13px;
+  gap: 6px;
+  border-radius: 7px;
+}
+.seg button[aria-pressed="true"] {
+  background: #fffefa;
+  color: var(--ink);
+  box-shadow:
+    0 1px 4px #50402d29,
+    0 0 0 1px #50392212;
+}
+.seg button[aria-pressed="true"] .icon {
+  color: var(--orange);
+}
+.seg .icon {
+  width: 16px;
+  height: 16px;
+}
+.slider {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 74px 1fr 42px;
+  gap: 8px;
+  min-height: 25px;
+  font-size: 13px;
+}
+.slider span {
+  gap: 9px;
+  font-weight: 520;
+}
+.slider .icon {
+  color: #796e61;
+  width: 16px;
+  height: 16px;
+}
+.slider output {
+  font: 13px var(--mono);
+  color: #675d52;
+  text-align: right;
+}
+input[type="range"] {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  background: none;
+  margin: 0;
+  cursor: pointer;
+  --pos: 50%;
+}
+#zoom {
+  --pos: 0%;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, #d96a45 var(--pos), #e8e2d8 var(--pos));
+  height: 5px;
+  border-radius: 9px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fffefb;
+  box-shadow: 0 1px 4px #52432833;
+  border: 1px solid #c5b9ac;
+}
+input[type="range"]::-moz-range-track {
+  background: #e8e2d8;
+  height: 5px;
+  border-radius: 9px;
+}
+input[type="range"]::-moz-range-progress {
+  background: #d96a45;
+}
+.rule {
+  height: 1px;
+  background: #e7e1d7;
+}
+.tone {
+  font-size: 13px;
+  gap: 8px;
+}
+.tone b {
+  font-weight: 600;
+}
+.small {
+  flex-basis: 61%;
+  padding: 3px;
+  border-radius: 9px;
+}
+.small button {
+  height: 26px;
+  font-size: 12px;
+}
+.actions {
+  padding: 0 1px;
+}
+.primary {
+  height: 48px;
+  padding: 0 20px;
+  font-weight: 660;
+  font-size: 16px;
+  border-radius: 13px;
+}
+.primary:disabled {
+  color: #856554;
+  background: #eadbce;
+  box-shadow: 0 2px #cdb9a9;
+}
+#print {
+  height: 54px;
+  width: 100%;
+  gap: 10px;
+  font-size: 17px;
+}
+#print .icon {
+  width: 21px;
+  height: 21px;
+}
+#notice {
+  text-align: center;
+  font-size: 13px;
+  color: var(--soft);
+  margin-top: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#notice.error {
+  color: #b13715;
+}
+.meter {
+  height: 5px;
+  background: #dfd7ce;
+  border-radius: 5px;
+  margin: 8px 3px;
+  overflow: hidden;
+}
+#meter {
+  height: 5px;
+  background: var(--orange);
+}
+footer {
+  margin: 19px 2px 0;
+  color: #746d62;
+  font-size: 12px;
+}
+footer span {
+  gap: 7px;
+}
+footer .icon {
+  width: 14px;
+  height: 14px;
+}
+dialog {
+  padding: 25px;
+  width: min(425px, 92%);
+  color: var(--ink);
+  max-height: 94vh;
+  box-shadow: 0 15px 100px #35261933;
+}
+dialog::backdrop {
+  background: #20170e72;
+  backdrop-filter: blur(3px);
+}
+dialog h2 {
+  font-size: 20px;
+}
+dialog h3 {
+  font-size: 15px;
+  margin-top: 21px;
+}
+dialog p,
+dialog small {
+  color: var(--soft);
+  margin-top: 9px;
+  line-height: 1.75;
+  font-size: 14px;
+}
+dialog small,
+.muted {
+  font-size: 12px;
+}
+#proof {
+  text-align: center;
+}
+#proof h2 {
+  justify-content: center;
+}
+#finalImage {
+  border-radius: 4px;
+  box-shadow: 0 5px 23px #3f34242e;
+  max-width: 90%;
+  max-height: 48vh;
+  display: block;
+  margin: 16px auto;
+}
+.dialogActions {
+  gap: 24px;
+  justify-content: center;
+  margin-top: 20px;
+}
+form {
+  gap: 10px;
+  margin-top: 16px;
+}
+#number {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+#toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: #2b2722;
+  color: #fff;
+  padding: 12px 19px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 3px 9px #0003;
+  max-width: 92%;
+  width: max-content;
+}
+@media (max-height: 850px) and (min-width: 881px) {
+  .shell {
+    padding-top: 16px;
+  }
+  header {
+    margin-bottom: 14px;
+  }
+  .stage {
+    --printWidth: clamp(292px, calc(63vh - 166px), 350px);
+    padding: 20px 0 15px;
+  }
+  .adjust {
+    gap: 8px;
+    padding: 15px 18px;
+  }
+  aside,
+  .workspace {
+    gap: 12px;
+  }
+  .screen {
+    padding: 13px 16px;
+  }
+  .model {
+    margin: 10px 0;
+  }
+  .readout {
+    padding-top: 8px;
+  }
+  .toolbar {
+    padding: 8px 14px;
+  }
+  .device {
+    padding: 12px;
+  }
+  .connect {
+    height: 38px;
+    margin-top: 10px;
+  }
+  .dimensions {
+    margin-top: 16px;
+  }
+  #print {
+    height: 48px;
+  }
+  footer {
+    margin-top: 12px;
+  }
+}
+@media (max-width: 1040px) {
+  :root {
+    --rail: 355px;
+    --gap: 16px;
+  }
+  .toolbar button {
+    padding: 9px 10px;
+  }
+  .safety {
+    margin-right: 0;
+  }
+}
+@media (max-width: 880px) {
+  .shell {
+    width: min(630px, 94%);
+    padding: 16px 0;
+  }
+  main {
+    grid-template-columns: 1fr;
+  }
+  .stage {
+    --printWidth: min(70%, 310px);
+    min-height: 0;
+    padding: 24px 0 18px;
+  }
+  .adjust {
+    gap: 16px;
+  }
+  .subbrand {
+    display: none;
+  }
+  header {
+    margin-bottom: 15px;
+  }
+  .workspace {
+    gap: 10px;
+  }
+}
+@media (max-width: 510px) {
+  .mark {
+    width: 36px;
+    height: 36px;
+  }
+  header {
+    gap: 8px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+  nav {
+    gap: 13px;
+  }
+  #help span {
+    display: none;
+  }
+  .toolbar {
+    padding: 9px 7px;
+    gap: 0;
+    justify-content: space-around;
+  }
+  .toolbar button {
+    padding: 8px 6px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .safety {
+    margin: 0;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .stage {
+    --printWidth: min(73%, 272px);
+  }
+  .dimensions {
+    font-size: 10px;
+  }
+  .toolbar .icon {
+    width: 16px;
+  }
+  .postcards {
+    margin-bottom: 6px;
+  }
+  #empty strong {
+    font-size: 18px;
+  }
+  #empty small {
+    margin: 8px 0 17px;
+    font-size: 11px;
+  }
+  #change span {
+    max-width: 4em;
+  }
+  .seg button {
+    gap: 3px;
+  }
+  .slider {
+    grid-template-columns: 68px 1fr 38px;
+  }
+  .screen {
+    padding: 14px;
+  }
+  .small {
+    flex-basis: 65%;
+  }
+  .dialogActions {
+    gap: 14px;
+  }
+  .dialogActions .primary {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  footer {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .toolbar button .icon {
+    display: none;
+  }
+  nav {
+    gap: 6px;
+  }
+  .seg .icon {
+    display: none;
+  }
+  .small button {
+    font-size: 11px;
+  }
+  .adjust {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.links {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+}
+.links .connect {
+  margin: 0 0 2px;
+  flex: 1;
+}
+.links #leave,
+.links #config {
+  height: 42px;
+  border: 1px solid var(--edge);
+  padding: 0 12px;
+  font-size: 13px;
+}
+#linkHint,
+#pairHint {
+  font-size: 13px;
+  color: #a33816;
+  line-height: 1.55;
+  margin: 10px 3px 0;
+}
+#pair {
+  width: min(456px, 94%);
+}
+#pairForm {
+  display: block;
+}
+#pairForm > label {
+  font-weight: 600;
+}
+#address {
+  display: block;
+  width: 100%;
+  border: 1px solid #cfc5b7;
+  border-radius: 10px;
+  padding: 12px;
+  font: 17px var(--mono);
+  margin: 8px 0 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#remember {
+  accent-color: var(--orange);
+  width: 15px;
+  height: 15px;
+}
+#pairGo {
+  width: 100%;
+  margin: 16px 0 5px;
+}
+details {
+  margin-top: 14px;
+  padding: 13px 15px;
+  background: #f5f1ea;
+  border-radius: 11px;
+}
+summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+#enterAddress,
+dialog a {
+  color: #ad3815;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#enterAddress {
+  margin: 6px 3px 0;
+  font-size: 13px;
+}
+#copy {
+  display: block;
+  margin: 10px 0 0;
+  color: #ad3815;
+}
+#command {
+  display: block;
+  overflow-wrap: anywhere;
+  background: #fffefa;
+  padding: 9px;
+  margin-top: 9px;
+  border-radius: 6px;
+  font: 12px/1.45 var(--mono);
+  user-select: all;
+}
+.stack {
+  display: block;
+  width: 100%;
+  background: #f4f0e9;
+  border-radius: 12px;
+  margin: 14px auto 0;
+}
+#notice[data-card="true"] {
+  color: #b23b12;
+  font-weight: 600;
+}
+#howCard .icon {
+  color: var(--orange);
+}
+@media (max-width: 600px) {
+  nav {
+    gap: 10px;
+  }
+  #howCard .icon,
+  #history .icon {
+    display: none;
+  }
+  .mark {
+    width: 32px;
+    height: 32px;
+  }
+  h1 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 355px) {
+  header {
+    gap: 5px;
+  }
+  nav {
+    gap: 5px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+}
+</style></head>
+<body><div class="shell">
+<header><img class="mark" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgdmlld0JveD0iMCAwIDUyIDUyIj48cmVjdCB3aWR0aD0iNTIiIGhlaWdodD0iNTIiIHJ4PSIxNCIgZmlsbD0iI2U4NTgzMCIvPjxyZWN0IHg9IjciIHk9IjMzIiB3aWR0aD0iMzgiIGhlaWdodD0iMTAiIHJ4PSI1IiBmaWxsPSIjMzEyODI0Ii8+PHBhdGggZmlsbD0iI2ZmZjllZSIgZD0iTTE0IDM4VjEycTAtMyAzLTNoMThxMyAwIDMgM3YyNloiLz48Y2lyY2xlIGN4PSIzMC41IiBjeT0iMTYuNSIgcj0iMy40IiBmaWxsPSIjZmY4NzRlIi8+PHBhdGggZmlsbD0iI2RlNTIyZSIgZD0iTTE3IDI0bDYtNiA3IDcgMi0yIDMgM3Y0SDE3WiIvPjxjaXJjbGUgY3g9IjQwIiBjeT0iMzgiIHI9IjEuMiIgZmlsbD0iI2ZmZjFhYyIvPjwvc3ZnPgo="><h1>口袋冲印室</h1><span class="subbrand">米家口袋照片打印机 1S</span>
+<nav><button id="howCard"><svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M3 5h18v14H3zM7 9v6m3-6v6m4-6v6m3-6v6"/></svg>校准卡</button><button id="history"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2"/></svg>任务查询</button><button id="help" aria-label="使用帮助"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 2.83c-1 .4-1 1-1 2 M12 17h.01"/></svg><span>使用帮助</span></button></nav></header>
+<main>
+<section class="workspace" aria-label="照片编辑">
+<div id="stage" class="stage">
+<div class="slot"></div>
+<div id="sheet" class="sheet">
+<canvas id="canvas" aria-label="照片预览，拖动或按方向键调整位置" width="1040" height="1560" tabindex="0" hidden></canvas>
+<button id="empty"><svg viewBox="0 0 184 136" width="175" aria-hidden="true" class="postcards">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#70b5bf"/><stop offset="1" stop-color="#fed8a1"/></linearGradient>
+ <linearGradient id="water" x2="0.3" y2="1"><stop stop-color="#8cc9bf"/><stop offset="1" stop-color="#2a939c"/></linearGradient>
+ <filter id="grain"><feTurbulence baseFrequency="0.78" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs>
+<g transform="rotate(-14 84 70)">
+<rect x="21" y="15" width="107" height="101" rx="3" fill="#fffdf5" stroke="#bdad98"/>
+<path fill="#f4b479" d="M28 22h93v74H28z"/><circle cx="50" cy="49" r="14" fill="#fef4bf"/>
+<path d="M28 73l17-12 21 8 23-12 32 8v31H28z" fill="#de6443"/><path d="M28 75q24-5 47 8l46-9v22H28z" fill="#a3422c"/>
+</g>
+<g transform="rotate(9 104 66)"><rect x="55" y="18" width="109" height="102" rx="3" fill="#fffef7" stroke="#b5a792"/>
+<path fill="url(#sky)" d="M62 25h95v73H62z"/><circle cx="127" cy="48" r="12" fill="#fff1bf"/>
+<path fill="#698f86" d="M62 61l19-13 16 11 11-8 13 11 16-5 20-12v30H62Z"/>
+<path fill="#286560" d="M62 58l17-6 26 15 26-5 26-8v19H62Z"/>
+<path fill="url(#water)" d="M62 69q27-2 48 0l47-1v30H62Z"/>
+<path fill="#ffefd5" d="M120 75h-12l12-18zm2 0V63l8 12Z"/><path fill="#a94528" d="M107 77h25l-5 4h-15Z"/>
+<path d="M77 79h20m40 12h-15M92 89h20m-10-5h25m10-12h16" stroke="#eaffec" opacity=".75"/>
+<path d="M62 69l7 4 5 9 8 1 14 15H62z" fill="#164646"/><path fill="#154847" d="M157 80l-10 8-8 2-8 8h26z"/>
+<path filter="url(#grain)" opacity=".18" d="M62 25h95v73H62z"/>
+</g></svg><strong>拖入一张照片</strong><small>JPG · PNG · WebP</small><span class="choose"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>选择照片</span></button>
+<div id="guide" hidden></div>
+</div>
+<div class="dimensions">2 × 3 IN <i></i> 1040 × 1560 PX</div>
+</div>
+<input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" id="file" hidden>
+<div class="toolbar">
+<button id="change"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z M3 17l5-5 4 4 3-3 6 6 M15 8a1.5 1.5 0 1 0 .1 0Z"/></svg><span>选择照片</span></button>
+<button id="rotate" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7 M20 4v6h-6"/></svg>旋转</button>
+<button id="save" disabled title="下载当前排版，不包含安全线"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></svg>导出</button>
+<label class="safety" title="虚线只用于预览，重要内容尽量放在线内。"><input id="safe" type="checkbox" checked><i></i>安全线</label></div>
+</section>
+<aside>
+<section class="card device"><div class="screen">
+<div class="topline"><span id="dot"></span><b id="light">未连接</b><span class="battery"><i><em id="level"></em></i><span id="charge">— %</span></span></div>
+<div class="model">米家口袋打印机 <code>1S</code></div>
+<div class="readout"><span id="state">蓝牙 · 1S 国行</span><span id="when">等待连接</span></div>
+</div>
+<div class="links"><button class="connect" id="check"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12-6 4V2l6 4L6 18"/></svg><span>连接打印机</span></button><button id="leave" hidden>断开</button><button id="config" title="蓝牙地址设置" aria-label="蓝牙地址设置"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M14 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg></button></div><div id="linkHint" aria-live="polite" hidden></div>
+<button id="enterAddress" hidden>查找并填写蓝牙地址</button>
+</section>
+<section class="card adjust">
+<div class="row"><h2><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>照片调整</h2><button id="reset"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7 M4 4v6h6"/></svg>重置</button></div>
+<div id="fit" class="seg" role="group" aria-label="照片排版"><button data-fit="fit" aria-pressed="true"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 2h14v20H5zM5 7h14M5 17h14"/></svg>完整</button><button data-fit="fill" aria-pressed="false"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 7V3h5m6 0h5v4m0 10v4h-5m-6 0H4v-4M8 7h8v10H8z"/></svg>铺满</button><button data-fit="frame" aria-pressed="false"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 2h14v20H5z M8 5h8v14H8z"/></svg>留边</button></div>
+<label class="slider" for="zoom"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6M7 10h6M10 7v6"/></svg>缩放</span><input type="range" id="zoom" min="100" max="300" value="100"><output id="zoomOut" for="zoom">100%</output></label><div class="rule"></div><label class="slider" for="sun"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>亮度</span><input type="range" id="sun" min="-50" max="50" value="0"><output id="sunOut" for="sun">0</output></label>
+<label class="slider" for="drop"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z M9 15q0 2 3 3"/></svg>饱和度</span><input type="range" id="drop" min="-100" max="100" value="0"><output id="dropOut" for="drop">0</output></label>
+<label class="slider" for="warm"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M15 14V5a3 3 0 1 0-6 0v9a5 5 0 1 0 6 0ZM12 10v8M18 6h2m-2 4h2"/></svg>色温</span><input type="range" id="warm" min="-50" max="50" value="0"><output id="warmOut" for="warm">0</output></label>
+<div class="tone"><b>ZINK 增强</b><div class="seg small" id="tone" role="group" aria-label="提亮暗部，轻微增强暖色"><button data-tone="0" aria-pressed="true">关</button><button data-tone="1" aria-pressed="false">柔和</button><button data-tone="2" aria-pressed="false">强</button></div></div>
+</section>
+<div class="actions">
+<button id="print" class="primary" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>打印 1 张</span></button>
+<div id="notice" role="status" aria-live="polite">选择照片后即可预览并确认打印</div>
+<div class="meter" hidden><div id="meter"></div></div>
+</div>
+</aside></main>
+<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V6</span></footer>
+</div>
+<dialog id="proof"><h2>确认打印</h2><p>米家口袋打印机 1S · 1 张相纸</p><img id="finalImage" alt="即将打印的照片"><small>安全线不会印出，实际边缘和颜色可能略有差异。</small><div class="dialogActions"><button data-close>返回调整</button><button id="confirm" class="primary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg>确认打印 1 张</button></div></dialog>
+<dialog id="tasks"><div class="row"><h2>任务查询</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p id="recent"></p><form id="lookup"><input id="number" aria-label="打印任务号" inputmode="numeric" required pattern="[0-9]{1,10}" maxlength="10" placeholder="输入任务号"><button id="query" class="primary">查询</button></form><p id="result" role="status">仅向打印机查询，不会重新提交照片。</p></dialog>
+<dialog id="info"><div class="row"><h2>使用帮助</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<h3>首次连接</h3><p>先在 Windows 中配对，断开手机和其他打印工具的连接。用桌面版 Chrome 或 Edge 打开本页，点击「连接打印机」，在弹窗中选择自己的米家口袋打印机。此时只查询信息，不会出纸。</p>
+<h3>无法从设备读取地址？</h3><p>点击连接按钮旁的设置图标，展开「备用方法」，查询并填写完整的 12 位蓝牙地址。连接成功后可以记住地址。断开后可在设置中清除记录。</p>
+<p>也可以使用 <a href="https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest" target="_blank" rel="noopener noreferrer">Windows 离线版</a>。解压后运行「自动识别.exe」，它会读取配对记录并打开同目录的网页。离线版和在线版分别记住地址。</p>
+<h3>调整照片</h3><p>拖入照片、从剪贴板粘贴，或点击选择。横图会自动转向。「完整」保留整张照片，「铺满」居中裁切，「留边」预留白框。拖动画面或用方向键调整位置，滚轮可缩放。重要内容请放在虚线内。</p>
+<h3>颜色和出纸</h3><p>ZINK 增强会适度提亮暗部和暖色，默认关闭。确认前可查看实际发送的图像。打印时请保持本页打开，勿重复提交。如连接中断，可用任务号查询结果。</p>
+<p class="muted">非小米官方软件。适用于 Windows 和米家口袋照片打印机 1S。关闭页面即可退出。照片只在浏览器内处理。</p></dialog>
+<dialog id="pair">
+<div class="row"><h2>蓝牙地址设置</h2><button data-close aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<p>留空可自动读取地址。若读取失败，请按下方「备用方法」查询完整地址，再选择对应的米家口袋打印机。</p>
+<form id="pairForm">
+<label for="address">打印机蓝牙地址（选填）</label>
+<input id="address" placeholder="自动识别" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
+<div class="row"><label class="remember"><input type="checkbox" id="remember" checked>在此浏览器记住地址</label><button id="forget" type="button">清除记录</button></div>
+<details id="where"><summary>备用方法 · 手动查找蓝牙地址</summary>
+<p>在米家 App 的设备信息中查找蓝牙地址，或点击下方按钮，把查询命令粘贴到已配对这台打印机的 Windows PowerShell，按回车。</p>
+<button id="copy" type="button">复制地址查询命令</button><code id="command">Get-PnpDevice -Class Bluetooth | Where-Object { $_.FriendlyName -match '口袋(照片)?打印机|Photo\s*Printer\s*1S' -and $_.InstanceId -like 'BTHENUM\DEV_*' } | ForEach-Object { $_.InstanceId.Substring(12,12) }</code>
+<p>将输出的 12 位地址粘贴到上方，可以不带冒号。命令只查询名称匹配的蓝牙设备，不修改系统。</p></details>
+<div id="pairHint" role="alert"></div>
+<button type="submit" class="primary" id="pairGo">选择蓝牙设备</button></form>
+</dialog>
+<dialog id="cards"><div class="row"><h2>橙色校准卡</h2><button data-close aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<svg class="stack" viewBox="0 0 348 156" role="img" aria-label="相纸光面朝上，校准卡在底部，条码朝下">
+<path d="M18 99l116-14 61 39-119 17Z" fill="#ee692d" stroke="#c24511" stroke-width="2"/>
+<path d="M24 62v20l54 37 115-16V83Z" fill="#eee8df" stroke="#c7bcad"/>
+<path d="M25 67l53 37 114-16M25 72l53 37 114-16M25 77l53 37 114-16" fill="none" stroke="#cbbfb1"/>
+<path d="M24 62l115-14 54 35-115 16Z" fill="white" stroke="#c7bcad"/>
+<path d="M139 62l33-25h36M158 125h50" fill="none" stroke="#937b69"/><circle cx="139" cy="62" r="3" fill="#937b69"/><circle cx="158" cy="125" r="3" fill="#937b69"/>
+<g font-size="13" fill="#433a33" font-weight="600"><text x="215" y="41">相纸 · 光面朝上</text><text x="215" y="129">校准卡 · 条码朝下</text></g>
+</svg>
+<h3>新相纸，首张自动校准</h3><p>把同一包的橙色校准卡放在最下面，条码朝下。放上相纸，光面朝上。一次最多装 10 张相纸和 1 张校准卡。</p>
+<p>正常打印第一张照片即可。打印机会先识别并退出校准卡，再打印照片。请保持出纸口畅通，不要拉卡或重复提交。</p>
+<p class="muted">网页无法在进纸前检测卡片。设备报告校准状态时会显示提示。用完请收好原配校准卡。</p></dialog>
+<div id="toast" role="alert" hidden></div>
+<script>(()=>{var Kt={"1040x1560":{width:1040,height:1560,dpi:520},"626x939":{width:626,height:939,dpi:313}},qt="1040x1560",_e={...Kt[qt],paperLabel:"2 \xD7 3 in"};function zt(e){let t=e.width/52,n=(e.height-(e.width-t)*3/2)/2;return{widthMargin:t,heightMargin:n}}var Wn=(()=>{let{widthMargin:e,heightMargin:t}=zt(_e),n=e/_e.width,r=t/_e.height;return{top:r,right:n,bottom:r,left:n}})(),Hn=(()=>{let e=.03461538461538462,t=26/1560;return{top:t,right:e,bottom:t,left:e}})();var w={sppServiceClassId:"00001101-0000-1000-8000-00805f9b34fb",accessoryServiceClassId:"00000000-deca-fade-deca-deafdecacaff",baudRate:115200,readBufferSize:16384,plainFileChunkSize:988,legacyFileChunkSize:892,framesPerWrite:3,printJobChannel:528,writeTimeoutMs:45e3};var re={job_type:0,media_size:5011,media_type:2010,copies:1,channel:2},fe={chunkSize:10208},Qe={rpcMs:5e3,jobInfoMs:3e3,writeMs:1e4,ackMs:5e3,ackSettleMs:300,pollIntervalMs:2e3,slowWriteNoteMs:2e3,jobTimeoutMs:18e4,maxPendingMs:15*6e4,statusPollMs:5e3,typicalPrintMs:5e4};var h=class extends Error{code;detail;constructor(t,n,r){super(n),this.name="PrinterError",this.code=t,this.detail=r}};function he(e,t){return e instanceof h&&(t===void 0||e.code===t)}var Ce=e=>e===100||e===1;var J={json:1,file:2},K={request:6,response:7},W={file:2,json:3},S={none:0,legacyRc4:2},et=8192,Yt=892,Xt=988,Zt=4294967295;function Qt(e){let t=e.trim().split(/[:-]/);if(t.length!==6||!t.every(n=>/^[0-9a-f]{2}$/i.test(n)))throw new RangeError(`Not a Bluetooth address: ${JSON.stringify(e)}. Expected six pairs of hex digits, like 12:34:56:78:9A:BC.`);return Uint8Array.from(t,n=>parseInt(n,16))}function pe(e){let t=typeof e=="string"?Qt(e):e;if(t.length!==6)throw new RangeError("A Bluetooth address has six bytes.");return Uint8Array.of(t[2],t[5],t[3],t[0]&15,t[3]&240,t[0],t[1],t[4])}function Re(e,t){if(e.length===0||e.length>256)throw new RangeError("RC4 keys are 1 to 256 bytes.");let n=new Uint8Array(256);for(let o=0;o<256;o++)n[o]=o;for(let o=0,i=0;o<256;o++){i=i+n[o]+e[o%e.length]&255;let s=n[o];n[o]=n[i],n[i]=s}let r=new Uint8Array(t.length);for(let o=0,i=0,s=0;o<t.length;o++){i=i+1&255,s=s+n[i]&255;let c=n[i];n[i]=n[s],n[s]=c,r[o]=t[o]^n[n[i]+n[s]&255]}return r}function tt(e){let t=0;for(let n=1;n<e.length-2;n++)t+=e[n];return t&255}function nt(e,t){return Number.isInteger(e)&&e>=0&&e<=t}function me(e){let{body:t}=e;if(t.length>1023)throw new RangeError(`A frame body holds at most 1023 bytes, not ${t.length}.`);for(let[o,i,s]of[["channel",e.channel,255],["interactive",e.interactive,255],["encoding",e.encoding,255],["arcMsgSn",e.arcMsgSn,4294967295],["msgSn",e.msgSn,4294967295],["packageTotal",e.packageTotal,65535],["packageNumber",e.packageNumber,65535],["encryption",e.encryption,7]])if(!nt(i,s))throw new RangeError(`Frame field ${o} out of range: ${i}`);let n=new Uint8Array(t.length+22),r=new DataView(n.buffer);return n[0]=126,n[1]=100,n[2]=0,n[3]=e.channel,n[4]=e.interactive,n[5]=e.encoding,r.setUint32(6,e.arcMsgSn,!0),r.setUint32(10,e.msgSn,!0),r.setUint16(14,e.packageTotal,!0),r.setUint16(16,e.packageNumber,!0),r.setUint16(18,t.length|e.encryption<<10|(e.split?et:0),!0),n.set(t,20),n[n.length-2]=tt(n),n[n.length-1]=126,n}function q(e){return Number.isInteger(e)&&e>=0&&e<Zt?e+1:1}function rt(e,t,n=1){let r=typeof e=="string"?new TextEncoder().encode(e):e;return me({channel:J.json,interactive:K.request,encoding:W.json,arcMsgSn:0,msgSn:n,packageTotal:1,packageNumber:1,encryption:S.legacyRc4,split:!1,body:Re(t,r)})}function ot(e,t){return me({channel:J.json,interactive:K.request,encoding:W.json,arcMsgSn:t,msgSn:t,packageTotal:1,packageNumber:1,encryption:S.none,split:!1,body:typeof e=="string"?new TextEncoder().encode(e):e})}function it(e,t,n){if(!nt(e,4294967295))throw new RangeError(`Not a job id: ${e}`);if(!Number.isInteger(n)||n<=0||n+4>1023)throw new RangeError(`File chunk size must be 1..1019, not ${n}.`);let r=Math.ceil(t.length/n);if(r===0)throw new RangeError("There is no image data to send.");if(r>65535)throw new RangeError(`The image needs ${r} frames; the limit is 65535.`);let o=[];for(let i=1;i<=r;i++){let s=t.subarray((i-1)*n,i*n),c=new Uint8Array(4+s.length);new DataView(c.buffer).setUint32(0,e,!0),c.set(s,4),o.push(c)}return o}function st(e,t,n,r=Yt){let o=it(e,t,r);return o.map((i,s)=>me({channel:J.file,interactive:K.request,encoding:W.file,arcMsgSn:0,msgSn:s+1,packageTotal:o.length,packageNumber:s+1,encryption:S.legacyRc4,split:!0,body:Re(n,i)}))}function at(e,t,n,r=Xt){let o=it(e,t,r),i=n;return o.map((s,c)=>{let l=me({channel:J.file,interactive:K.request,encoding:W.file,arcMsgSn:i,msgSn:i,packageTotal:o.length,packageNumber:c+1,encryption:S.none,split:o.length>1,body:s});return i=q(i),l})}var P=class extends Error{constructor(t){super(t),this.name="FrameError"}};function ge(e,t){return((e[t+18]|e[t+19]<<8)&1023)+22}function Me(e){if(e.length<22)throw new P(`Truncated frame: ${e.length} bytes.`);if(e[0]!==126)throw new P("No start marker.");if(!Ce(e[1]))throw new P(`Unknown frame version 0x${e[1].toString(16).padStart(2,"0")}.`);let t=ge(e,0);if(e.length!==t)throw new P(`Length mismatch: the header says ${t} bytes, got ${e.length}.`);if(e[e.length-1]!==126)throw new P("No end marker.");let n=tt(e);if(e[e.length-2]!==n)throw new P(`Bad checksum: 0x${e[e.length-2].toString(16).padStart(2,"0")}, expected 0x${n.toString(16).padStart(2,"0")}.`);let r=new DataView(e.buffer,e.byteOffset,e.byteLength),o=r.getUint16(18,!0);return{channel:e[3],interactive:e[4],encoding:e[5],arcMsgSn:r.getUint32(6,!0),msgSn:r.getUint32(10,!0),packageTotal:r.getUint16(14,!0),packageNumber:r.getUint16(16,!0),attribute:o,encryption:o>>10&7,split:(o&et)!==0,body:e.subarray(20,e.length-2),raw:e}}function ct(e){let t=[],n=0;for(;n<e.length;){if(e.length-n<22)throw new P(`Truncated frame: ${e.length-n} bytes left over.`);let r=n+ge(e,n);if(r>e.length)throw new P("Truncated frame: the header promises more bytes.");t.push(Me(e.subarray(n,r))),n=r}return t}function en(e,t){for(let n=e.indexOf(126,t);n>=0;n=e.indexOf(126,n+1)){if(e.length-n<22||!Ce(e[n+1]))continue;let r=n+ge(e,n);if(!(r>e.length))try{return Me(e.subarray(n,r)),n}catch{}}return-1}var oe=class{#r=new Uint8Array(0);get pending(){return this.#r.length}push(t){let n=new Uint8Array(this.#r.length+t.length);n.set(this.#r,0),n.set(t,this.#r.length);let r=n,o=[],i=(s,c)=>{o.push({kind:"skipped",bytes:s,reason:c}),r=r.subarray(s)};for(;;){let s=r.indexOf(126);if(s<0){r.length>0&&i(r.length,"no start marker");break}if(s>0&&i(s,"no start marker"),r.length<2)break;if(!Ce(r[1])){i(1,"not a frame start");continue}if(r.length<20)break;let c=ge(r,0);if(r.length<c){let l=en(r,1);if(l<0)break;i(l,"truncated frame");continue}try{let l=Me(r.slice(0,c));o.push({kind:"frame",frame:l}),r=r.subarray(c)}catch(l){i(1,l instanceof Error?l.message:String(l))}}return this.#r=r.slice(),o}reset(){this.#r=new Uint8Array(0)}};function ye(e,t){if(e.encryption===S.legacyRc4)return Re(t,e.body);if(e.encryption===S.none)return e.body.slice();throw new P(`Encryption type ${e.encryption} is not the legacy path.`)}function lt(e){if(e.encryption!==S.none)throw new P(`Encryption type ${e.encryption} is not the plaintext path.`);let t=e.body.length;for(;t>0&&e.body[t-1]===0;)t--;return e.body.slice(0,t)}function ut(e,t=24){return[...e.subarray(0,t)].map(r=>r.toString(16).padStart(2,"0")).join(" ")+(e.length>t?` \u2026 (${e.length} bytes)`:"")}var tn=25,dt=-8201;function nn(e){let t=new Uint8Array(e.reduce((r,o)=>r+o.length,0)),n=0;for(let r of e)t.set(r,n),n+=r.length;return t}function ft(e,t,n,r,o){let i=[];for(let s=0;s<e.length;s+=r){let c=e.slice(s,s+r),l=s+c.length,u=Math.min(t,l*n)-s*n,f=i.length,y=f===0||l===e.length||(f+1)%tn===0;i.push({bytes:nn(c),imageBytes:u,log:y?`file frames ${s+1}\u2013${l}/${e.length} [job ${o}, ${u} bytes]`:void 0})}return i}function ht(){let e=new TextDecoder("utf-8",{fatal:!0});return t=>{try{let n=e.decode(t);return n.trimStart().startsWith("{")?n:null}catch{return null}}}function pt(e,t){return`unreadable frame (channel ${e.channel}, encryption ${e.encryption}, ${e.body.length}-byte body): ${t}; ${ut(e.raw)}`}function mt(e,t={}){let n=pe(e),r=t.chunkSize??w.legacyFileChunkSize,o=Math.max(1,t.framesPerWrite??w.framesPerWrite),i=new oe,s=ht(),c=0,l=!1;return{link:"bluetooth",job:{...re,channel:t.printJobChannel??w.printJobChannel},errorEvents:!0,commandLabel:t.commandLabel??"bt legacy",writeTimeoutMs:w.writeTimeoutMs,command(u,f,y){return c=q(c),rt(JSON.stringify({method:u,params:f,id:y}),n,c)},receive(u){let f="",y,A=[];for(let b of i.push(u)){if(b.kind==="skipped"){A.push(`skipped ${b.bytes} received byte(s): ${b.reason}`);continue}let{frame:I}=b,G="not JSON after decryption",de=null;try{de=s(ye(I,n))}catch(Ie){G=Ie instanceof Error?Ie.message:String(Ie)}if(de??=s(I.body),de!==null){f+=de,l=!0;continue}let Ze=pt(I,G);A.push(Ze),l||(y=Ze)}return{text:f,notes:A,unreadable:y}},imageWrites(u,f){let y=st(u,f,n,r);return ft(y,f.length,r,o,u)}}}function gt(e={}){let t=e.chunkSize??w.plainFileChunkSize,n=Math.max(1,e.framesPerWrite??w.framesPerWrite),r=new oe,o=ht(),i=0;return{link:"bluetooth",job:{...re,channel:e.printJobChannel??w.printJobChannel},errorEvents:!0,commandLabel:e.commandLabel??"bt plain",writeTimeoutMs:w.writeTimeoutMs,nextId(){return i=q(i),i},command(s,c,l){return i=l,ot(JSON.stringify({method:s,params:c,id:l}),l)},receive(s){let c="",l=[];for(let u of r.push(s)){if(u.kind==="skipped"){l.push(`skipped ${u.bytes} received byte(s): ${u.reason}`);continue}let{frame:f}=u,y=null,A="not JSON";f.encryption===S.none?y=o(lt(f)):(y=o(f.body),A=`encryption type ${f.encryption} is not the plaintext path`),y!==null?c+=y:l.push(pt(f,A))}return{text:c,notes:l}},imageWrites(s,c){let l=at(s,c,q(i),t);for(let u=0;u<l.length;u++)i=q(i);return ft(l,c.length,t,n,s)}}}var be={title:"Paper removed",advice:"Reload the paper."},rn="Place the orange calibration card under the photo paper.",on=[{code:-5001,title:"Unsupported method"},{code:-5002,title:"Bad parameters"},{code:-5003,title:"Length overflow"},{code:-5004,title:"Out of memory"},{code:-6001,title:"Attribute unsupported"},{code:-6002,title:"System error"},{code:-6003,title:"Image decode error",advice:"The printer could not read the JPEG."},{code:-7001,title:"Cover open",advice:"Close the cover."},{code:-7002,title:"Print head overheating",advice:"Let the printer cool down."},{code:-7101,title:"Out of paper",advice:"Load paper."},{code:-7102,title:"Paper mismatch",advice:"Load the 2 \xD7 3 in paper made for this printer."},{code:-7103,title:"Paper load problem",advice:"Reload the paper."},{code:-7104,title:"Paper jam",advice:"Clear the jam."},{code:-7105,title:"Paper length error"},{code:-7106,title:"Paper eject error"},{code:-7107,title:"Paper error"},{code:-7108,title:"No paper tray"},{code:-7109,title:"No Smart Sheet",advice:rn},{code:-7110,...be},{code:-7111,...be},{code:-7112,...be},{code:-7114,...be},{code:-7301,title:"Hardware error"},{code:-7302,title:"Broken print head dots"},{code:-7308,title:"Printer overheated",advice:"Let the printer cool down."},{code:-7309,title:"Printer too cold",advice:"Let the printer warm up to room temperature."},{code:-7310,title:"Battery critical",advice:"Charge the printer."},{code:-7311,title:"Battery off",advice:"Charge the printer."},{code:-8001,title:"No such job"},{code:-8002,title:"Print queue full"},{code:-8003,title:"Print queue empty"},{code:-8004,title:"Over the size limit"},{code:-8005,title:"Transfer error"},{code:-8006,title:"Battery too low",advice:"Charge the printer."},{code:-8108,title:"Overheated",advice:"Let the printer cool down."},{code:-8109,title:"Too cold",advice:"Let the printer warm up to room temperature."},{code:-8201,title:"Printer can't parse messages",advice:"Over Bluetooth it means the printer could not read the command. One that isn't added to the Mi Home app only takes commands keyed from its Bluetooth address: check the address, if you entered one. USB is not affected."}],sn=new Map(on.map(e=>[e.code,e]));function an(e){return typeof e!="number"||!Number.isFinite(e)||e===0?null:sn.get(-Math.abs(e))??null}function z(e){let t=an(e);return t?`${t.title} (${e})${t.advice?`. ${t.advice}`:""}`:`error ${typeof e=="object"?JSON.stringify(e):String(e)}`}function yt(e){if(typeof e=="number")return e;if(typeof e=="object"&&e!==null&&"code"in e){let{code:t}=e;return typeof t=="number"?t:null}return null}var cn=Uint8Array.of(255,85,2,0,238,16);var ln=9,Qn=ln+1;var $={requestAuthenticationCertificate:43520,authenticationCertificate:43521,requestAuthenticationChallengeResponse:43522,authenticationResponse:43523,authenticationFailed:43524,authenticationSucceeded:43525,startIdentification:7424,identificationInformation:7425,identificationAccepted:7426,identificationRejected:7427,startExternalAccessoryProtocolSession:59904,stopExternalAccessoryProtocolSession:59905};var un=/ota|upgrade|firmware|update|reset|factory|restore|erase|format|producttest|otp|i2c|calib|reboot|mfg|service_mode|engine_init|log_file|upload/i,dn=["factory_reset","user_reset","miIO.reboot","set_mfg_mode","service_mode","engine_init","reset_timing","log_file","upload_log"];function bt(e){let t=e.toLowerCase();return un.test(e)||dn.some(n=>t.includes(n.toLowerCase()))}function m(e,t){throw new h("forbidden",`Blocked before reaching the printer: ${e}.`,t)}function Ue(e){return Array.isArray(e)?e.some(Ue):typeof e!="object"||e===null?!1:Object.entries(e).some(([t,n])=>t.toLowerCase()==="job_type"?n!==0:Ue(n))}function Ne(e){if(Array.isArray(e))return e.some(Ne);if(typeof e!="object"||e===null)return!1;let t=Object.keys(e);return new Set(t.map(n=>n.toLowerCase())).size!==t.length||Object.values(e).some(Ne)}function Le(e,t){let n=`${e} ${JSON.stringify(t)??""}`;bt(n)&&m(`${JSON.stringify(e)} is on the hard denylist`,{method:e,params:t}),e==="print_job"&&!(typeof t=="object"&&t!==null&&"job_type"in t)&&m("print_job without job_type 0",{method:e,params:t}),Ue(t)&&m("job_type must be 0",{method:e,params:t})}function fn(e,t){let n;try{n=new TextDecoder("utf-8",{fatal:!0}).decode(e)}catch{m(`a ${t} that is not text`)}/[\r\n]/.test(n)&&m(`a ${t} with more than one line`);let r;try{r=JSON.parse(n)}catch{m(`a ${t} that is not valid JSON`)}(typeof r!="object"||r===null||Array.isArray(r))&&m(`a ${t} that is not a JSON object`),JSON.stringify(r)!==n&&m(`a ${t} that is not in canonical JSON form`),(!/^[\x20-\x7e]*$/.test(n)||n.includes("\\"))&&m(`a ${t} with escapes or characters outside printable ASCII`),Ne(r)&&m(`a ${t} with keys that differ only in case`);let{method:o,params:i,id:s}=r;(typeof o!="string"||o==="")&&m("a command without a method"),(typeof s!="number"||!Number.isInteger(s))&&m("a command without a numeric id"),bt(n)&&m(`${JSON.stringify(o)} is on the hard denylist`,r),Le(o,i)}var hn={[S.none]:{name:"plaintext",maxFileBody:w.plainFileChunkSize+4},[S.legacyRc4]:{name:"legacy",maxFileBody:w.legacyFileChunkSize+4}};function pn(e,t){let n=`channel ${e.channel}`,r=e.encryption===S.none;!r&&e.encryption!==S.legacyRc4&&m(`a Bluetooth frame with encryption type ${e.encryption} (only plaintext 0 and legacy 2 are sent)`);let o=hn[e.encryption];if(!r&&t===null&&m("a legacy Bluetooth frame without the printer address to check it with"),e.interactive!==K.request&&m(`a Bluetooth ${n} frame that is not a request`),(e.raw[2]!==0||(e.attribute&49152)!==0)&&m("a Bluetooth frame with reserved bits set"),(r?e.arcMsgSn!==e.msgSn:e.arcMsgSn!==0)&&m(`a ${o.name} Bluetooth frame with arc_msg_sn ${e.arcMsgSn} (${r?"it must equal msg_sn":"it must be 0"})`),e.channel===J.json){e.encoding!==W.json&&m("a Bluetooth JSON frame without JSON encoding"),(e.split||e.packageTotal!==1||e.packageNumber!==1)&&m("a Bluetooth JSON command that is not a single package");let i=r?e.body:ye(e,t);fn(i,`${o.name} Bluetooth JSON command`);return}if(e.channel===J.file){e.encoding!==W.file&&m("a Bluetooth file frame without file encoding"),(e.packageNumber<1||e.packageNumber>e.packageTotal)&&m("a Bluetooth file frame with impossible package numbers"),e.split!==(r?e.packageTotal>1:!0)&&m(`a ${o.name} Bluetooth file frame with the split flag ${e.split?"set":"clear"}`),(e.body.length<5||e.body.length>o.maxFileBody)&&m(`a ${o.name} Bluetooth file frame with a ${e.body.length}-byte body`);return}m(`a Bluetooth frame on ${n} (only JSON on 1 and image data on 2 are sent)`)}function wt(e,t,n){let r;try{r=ct(e)}catch(o){m(`malformed Bluetooth frames (${o instanceof Error?o.message:String(o)})`)}r.length===0&&m("an empty Bluetooth write");for(let o of r){let i=o.encryption===S.legacyRc4;n==="legacy"&&!i&&m("a frame other than legacy on a link that takes only the legacy path"),n==="plaintext"&&o.encryption!==S.none&&m("a frame other than plaintext on a link that takes only plaintext"),pn(o,t)}}var dr=new Map([[$.requestAuthenticationCertificate,{name:"RequestAuthenticationCertificate",params:[]}],[$.requestAuthenticationChallengeResponse,{name:"RequestAuthenticationChallengeResponse",params:[{id:0,length:32}]}],[$.authenticationSucceeded,{name:"AuthenticationSucceeded",params:[]}],[$.startIdentification,{name:"StartIdentification",params:[]}],[$.identificationAccepted,{name:"IdentificationAccepted",params:[]}],[$.startExternalAccessoryProtocolSession,{name:"StartExternalAccessoryProtocolSession",params:[{id:0,length:1,isEaProtocol:!0},{id:1,length:2,isEaSession:!0}],when:"to start the session"}],[$.stopExternalAccessoryProtocolSession,{name:"StopExternalAccessoryProtocolSession",params:[{id:0,length:2,isEaSession:!0}],when:"during the session"}]]);var mn="not yet verified on the 1S";function xt(e){return typeof e=="object"&&e!==null&&!Array.isArray(e)}function gn(e){return typeof e=="string"||typeof e=="number"||typeof e=="boolean"?e:null}function At(e,t){return{method:e.method,params:e.params,parse(n){let r=xt(n)?n.result:void 0,o=Array.isArray(r)?r[0]:r;return xt(o)?gn(o[t]):null}}}var we={method:"get_prop",params:["device_info"]},ie={method:"mixed_status",params:{}},yn={method:"get_prop",params:["big_data"]},bn={method:"device_status",params:{}};function R(e,t,n,r,o={}){return{id:e,label:t,group:n,kind:"info",read:At(r,e),status:"verified",...o}}function v(e,t){return{id:`big_data.${e}`,label:t,group:"Lifetime counters",kind:"info",read:At(yn,e),status:"verified"}}var xe=[R("fw_ver","Firmware","Device",we),R("hw_ver","Hardware revision","Device",we),R("sku","SKU","Device",we),R("mac","MAC address","Device",we),R("category","State","Status",ie),R("sub_category","Sub-state","Status",ie),R("error","Error code","Status",ie,{format:e=>typeof e=="number"&&e!==0?z(e):String(e)}),R("battery-level","Battery","Status",ie,{unit:"%"}),R("clean_remain","Prints until cleaning","Status",ie,{note:"Counts down by one per print. The official app suggests cleaning at 0; a cleaning sets it back to 20."}),R("time_left","time_left","Status",bn,{note:"Raw value. Likely milliseconds until auto power-off.",format:e=>typeof e=="number"?`${e} (about ${Math.round(e/6e3)/10} min if ms)`:String(e)}),v("printed","Printed"),v("finished","Finished"),v("cancelled","Cancelled"),v("cleaned","Cleaned"),v("no_smartsheet","No Smart Sheet"),v("paper_empty","Paper empty"),v("paper_load","Paper load"),v("paper_jam","Paper jam"),v("paper_mismatch","Paper mismatch"),v("hw_error","Hardware error"),v("cover_open","Cover open"),v("decode_error","Decode error"),{id:"off_interval",label:"Auto power-off",group:"Power",kind:"info",status:"verified",unavailable:"Not available on the 1S"},{id:"clean",label:"Clean print head",group:"Maintenance",kind:"action",write:{method:"clean",params:()=>["mint"]},status:"verified",needsIdle:!0,followUp:"clean_data",caution:"This runs a print-head cleaning pass. Take the photo paper out first, then load only the orange calibration card, barcode facing down. Cleaning is done when the printer ejects the card."},{id:"cancel_job",label:"Cancel current print",group:"Print job",kind:"action",placement:"print-progress",write:{method:"cancel_job",params:e=>[e]},needsJob:!0,jobControl:!0,status:"verified"},{id:"resume_printer",label:"Resume after paper/error",group:"Print job",kind:"action",placement:"print-progress",write:{method:"resume_printer",params:()=>({})},jobControl:!0,status:"verified"},{id:"clean_data",label:"Reset cleaning reminder",group:"Maintenance",kind:"action",write:{method:"clean_data",params:()=>({delay_times:20})},status:"verified",note:'Sets "Prints until cleaning" back to 20 without cleaning. A cleaning does this on its own.'},{id:"confirm_job",label:"Confirm job",group:"Print job",kind:"action",placement:"hidden",write:{method:"confirm_job",params:e=>[e]},status:"unverified"}];function U(e){return`${e.method} ${JSON.stringify(e.params)}`}function St(e,t=xe){let n={};for(let r of t){if(r.status!=="verified"||!r.read)continue;let o=e.get(U(r.read));if(o!==void 0)try{n[r.id]=r.read.parse(o)}catch{n[r.id]=null}}return n}function Y(e){return typeof e=="number"&&Number.isInteger(e)&&e>=0&&e<=4294967295}function wn(e,t){switch(e.kind){case"toggle":return typeof t=="boolean";case"select":return e.options?.some(n=>n.value===t)??!1;case"number":return typeof t=="number"&&Number.isFinite(t)&&(!e.range||t>=e.range.min&&t<=e.range.max);case"action":return!e.needsJob||Y(t);case"info":return!1}}function kt(e,t,n){if(!e)throw new h("forbidden",`Unknown setting ${JSON.stringify(t)}. Nothing was sent.`);if(e.status!=="verified")throw new h("unverified",`"${e.label}" is ${mn}. Nothing was sent.`);if(!e.write||e.kind==="info")throw new h("forbidden",`"${e.label}" is read-only. Nothing was sent.`);if(!wn(e,n))throw new h("forbidden",`${JSON.stringify(n)} is not a valid value for "${e.label}". Nothing was sent.`);return e.write}var Ct=new TextEncoder;function xn(e,t,n){return Ct.encode(`cmd json
+${JSON.stringify({method:e,params:t,id:n})}`)}function An(e,t){let n=t.length+4,r=Ct.encode(`cmd data EXTLEN=${n}
+`),o=new Uint8Array(r.length+n);return o.set(r,0),new DataView(o.buffer).setUint32(r.length,e,!0),o.set(t,r.length+4),o}function Sn(e){return`cmd data EXTLEN=${e} OK`}function kn(e,t=fe.chunkSize){if(!Number.isInteger(t)||t<=0)throw new RangeError("chunk size must be positive");let n=[];for(let r=0;r<e.length;r+=t)n.push(e.subarray(r,r+t));return n}function En(){let e=new TextDecoder;return{link:"usb",job:re,errorEvents:!1,commandLabel:"cmd json",command:xn,receive:t=>({text:e.decode(t,{stream:!0}),notes:[]}),imageWrites:(t,n)=>{let r=kn(n,fe.chunkSize);return r.map((o,i)=>{let s=o.length+4;return{bytes:An(t,o),imageBytes:o.length,ack:Sn(s),log:`cmd data EXTLEN=${s} [job ${t}, chunk ${i+1}/${r.length}, ${o.length} bytes]`}})}}}var Et=["channel","copies","file_size","job_type","media_size","media_type"];function _(e){return typeof e=="object"&&e!==null&&!Array.isArray(e)}function se(e){return typeof e=="number"&&Number.isSafeInteger(e)&&e>0}function Pn(e){if(!_(e))return!1;let t=Object.keys(e).sort();return t.length!==Et.length||t.some((n,r)=>n!==Et[r])?!1:e.job_type===0&&se(e.media_size)&&se(e.media_type)&&se(e.copies)&&se(e.channel)&&se(e.file_size)}function vn(e,t){switch(e){case"get_prop":return Array.isArray(t)&&t.length===1&&t[0]==="device_info";case"mixed_status":return _(t)&&Object.keys(t).length===0;case"print_job":return Pn(t);case"job_info":return Array.isArray(t)&&t.length===1&&Y(t[0]);default:return!1}}function Tn(e,t,n){if(e==="print_job")return!1;let r=U({method:e,params:t});return n.some(o=>o.status==="verified"&&(o.read!==void 0&&U(o.read)===r||o.write!==void 0&&o.write.method===e&&In(o,t)))}function In(e,t){let n=e.write;if(!n)return!1;let r=U({method:n.method,params:t}),o=i=>U({method:n.method,params:n.params(i)})===r;switch(e.kind){case"action":return e.needsJob?Array.isArray(t)&&t.length===1&&Y(t[0]):o(null);case"toggle":return o(!0)||o(!1);case"select":return e.options?.some(i=>o(i.value))??!1;case"number":return!0;case"info":return!1}}function Pt(e,t,n=xe){if(Le(e,t),!(vn(e,t)||Tn(e,t,n)))throw new h("forbidden",`Refusing to send ${JSON.stringify(e)} with these parameters: not on the allowlist.`,{method:e,params:t})}function _n(e){return _(e)&&e.category==="idle"&&e.error===0}function vt(e){if(_n(e))return;let t="no usable status";if(_(e)){let{category:n,error:r}=e;t=typeof r=="number"&&r!==0?z(r):`category ${JSON.stringify(n)}, error ${JSON.stringify(r)}`}throw new h("not-ready",`Printer is not ready: ${t}. It must be idle with error 0. Nothing was sent.`,e)}function Cn(e){let t=e.toLowerCase();return t==="canceled"||t==="cancelled"||t==="aborted"||t.includes("error")}function Rn(e){let t=e?.toLowerCase();return t==="finished"||t==="canceled"||t==="cancelled"||t==="aborted"}function Mn(e){if(e.length<4||e[0]!==255||e[1]!==216||e[2]!==255)throw new h("bad-image","The image to print is not a JPEG. Nothing was sent.")}function Rt(e,t){let n=0,r=!1,o=!1;for(let i=t;i<e.length;i++){let s=e[i];if(r)o?o=!1:s==="\\"?o=!0:s==='"'&&(r=!1);else if(s==='"')r=!0;else if(s==="{")n++;else if(s==="}"&&(n--,n===0))return i+1}return-1}function Un(e,t){let n=0;for(;;){let r=e.indexOf("{",n);if(r<0)return null;let o=Rt(e,r);if(o<0)return null;try{let i=JSON.parse(e.slice(r,o));if(_(i)&&i.id===t)return{reply:i,end:o}}catch{}n=o}}function Tt(e){return Mt(e)?.event??null}function Mt(e){let t=0;for(;;){let n=e.indexOf("{",t);if(n<0)return null;let r=Rt(e,n);if(r<0)return null;try{let o=JSON.parse(e.slice(n,r));if(_(o)&&o.method==="event.rpt_err"){let i=_(o.params)?o.params:{},s=typeof i.code=="number"?i.code:null,c=typeof i.message=="string"?i.message:"";return{event:{code:s,message:c,event:o},end:r}}}catch{}t=r}}function Oe({code:e,message:t}){let n=e===null?"an error":z(e);return t?`${n} ("${Se(t,80)}")`:n}var It=65536,je=class extends h{constructor(t,n){super("unexpected-reply",t,n),this.name="UnreadableReplyError"}},ae=class{onClose=null;#r;#e;#p;#s;#t;#y;#o=new Map;#u=new Map;#n="";#m=null;#i=null;#E=Promise.resolve();#P;#c=!1;#d=!1;#b=!1;#g=null;#l=null;constructor(t,n={}){this.#r=t,this.#e={...Qe,...n.timing},this.#p=n.log,this.#s=n.settings??xe,this.#t=n.wire??En(),this.#y=new Set(this.#s.flatMap(r=>r.read?[U(r.read)]:[])),this.#P=n.firstId??1e3+Math.floor(Math.random()*9e5),t.start(r=>this.#U(r),r=>this.#_(r))}get closed(){return this.#c}get printing(){return this.#d}get link(){return this.#t.link}async getDeviceInfo(){let{result:t}=await this.#h(()=>this.#f("get_prop",["device_info"],this.#e.rpcMs)),n=Array.isArray(t)?t.length===1?t[0]:void 0:t;if(!_(n))throw new h("unexpected-reply","device_info came back in an unknown shape.",t);return n}async getStatus(){return this.#h(()=>this.#x())}async getJobInfo(t){let{result:n}=await this.#h(()=>this.#f("job_info",[t],this.#e.jobInfoMs)),r=(Array.isArray(n)?n:[n]).filter(i=>_(i)&&i.job_id===t);if(r.length!==1)return null;let o=r[0];return typeof o.job_state=="string"?{...o,job_state:o.job_state.toLowerCase()}:o}settingValues(){return St(this.#o,this.#s)}async refreshSettings(t={}){let n=t.maxAgeMs??0,r=new Map;for(let o of this.#s){if(o.status!=="verified"||!o.read)continue;let i=U(o.read),s=this.#u.get(i);s!==void 0&&Date.now()-s<n||r.set(i,{method:o.read.method,params:o.read.params})}for(let[o,{method:i,params:s}]of r)try{await this.#h(()=>this.#f(i,s,this.#e.rpcMs))}catch(c){if(this.#c)throw c;this.#o.delete(o),this.#u.delete(o),this.#a("note",`no value for ${o}: ${$e(c)}`)}return this.settingValues()}async writeSetting(t,n=null){let r=this.#s.find(l=>l.id===t),o=kt(r,t,n),i=o.params(n);Pt(o.method,i,this.#s);let{result:s}=await this.#h(async()=>{if(r?.needsIdle&&vt(await this.#x()),r?.jobControl&&this.#b)throw new h("forbidden","That print has already ended. Nothing was sent.");return this.#f(o.method,i,this.#e.rpcMs)}),c=r?.read;return c&&await this.#h(()=>this.#f(c.method,c.params,this.#e.rpcMs)).catch(()=>{}),r?.followUp&&await this.writeSetting(r.followUp).catch(l=>this.#a("note",`${r.followUp} after ${t} failed: ${$e(l)}`)),s}async print(t,n=()=>{}){if(Mn(t),this.#d)throw new h("busy","A print is already in progress.");this.#d=!0,this.#l=null,this.#b=!1;try{let{jobId:r,chunks:o}=await this.#h(()=>this.#R(t,n));await this.#T(r,n);let i=await this.getStatus().catch(()=>null);return{jobId:r,jobState:"finished",bytes:t.length,chunks:o,status:i}}finally{this.#d=!1,this.#g=null,this.#l=null}}async followJob(t,n=()=>{}){if(!Y(t))throw new h("forbidden",`${JSON.stringify(t)} is not a job id.`);if(this.#d)throw new h("busy","A print is already in progress.");this.#d=!0,this.#l=null,this.#b=!1,this.#g=t;try{await this.#T(t,n);let r=await this.getStatus().catch(()=>null);return{jobId:t,jobState:"finished",status:r}}finally{this.#d=!1,this.#g=null,this.#l=null}}async close(){try{await this.#r.close()}finally{this.#_()}}async#R(t,n){n({phase:"checking"}),vt(await this.#x());let r=t.length;n({phase:"creating",totalBytes:r});let{result:o}=await this.#f("print_job",{...this.#t.job,file_size:r},this.#e.rpcMs),i=_(o)?o.job_id:void 0;if(!Y(i))throw new h("unexpected-reply","print_job did not return a job_id. No image data was sent.",o);this.#g=i;let s=this.#t.imageWrites(i,t),c=s.length,l=0;n({phase:"sending",jobId:i,chunk:0,totalChunks:c,bytesSent:l,totalBytes:r}),this.#S();for(let u=0;u<c;u++)await this.#M(i,s[u],u+1,c),l+=s[u].imageBytes,n({phase:"sending",jobId:i,chunk:u+1,totalChunks:c,bytesSent:l,totalBytes:r});return this.#t.errorEvents&&s.at(-1)?.ack===void 0&&(await _t(this.#e.ackSettleMs),this.#v("the end of the transfer")),{jobId:i,chunks:c}}async#M(t,n,r,o){if(t!==this.#g)throw new h("forbidden","Refusing to send image data for a job this session did not just create.");let i=`chunk ${r}/${o}`,s="The transfer was stopped; nothing was cancelled on the printer.";this.#C();let{ack:c}=n;if(c===void 0){n.log&&this.#a("tx",n.log);let l=Date.now();await this.#A(n.bytes);let u=Date.now()-l;u>=this.#e.slowWriteNoteMs&&this.#a("note",`${i} waited ${Ae(u)} for the printer to take more data`),this.#v(i);return}this.#S(),n.log&&this.#a("tx",n.log),await this.#A(n.bytes),await this.#I(l=>{let u=l.indexOf(c);return u>=0?{done:!0,value:void 0,end:u+c.length}:{done:!1,unexpected:l.trim()===""?void 0:l}},{timeoutMs:this.#e.ackMs,settleMs:this.#e.ackSettleMs,onTimeout:()=>new h("timeout",`No OK from the printer for ${i} within ${Ae(this.#e.ackMs)}. ${s}`),onUnexpected:l=>new h("unexpected-reply",`The printer answered ${i} with ${JSON.stringify(Se(l))} instead of "${c}". ${s}`,l)})}#v(t){let n=this.#t.errorEvents?Tt(this.#n):null;if(n)throw new h("rpc",`The printer reported ${Oe(n)} during ${t}. The transfer was stopped; nothing was cancelled on the printer.`,n.event)}async#T(t,n){let{jobTimeoutMs:r,maxPendingMs:o}=this.#e,i=0,s=0,c=Date.now(),l=null,u=null;for(;;){let f=null;try{let b=await this.getJobInfo(t);f=typeof b?.job_state=="string"?b.job_state:null}catch(b){if(!he(b,"timeout")||this.#c)throw b}f!==null&&(u=f);let y=Date.now();if(f==="pending"||l==="pending"?s+=y-c:i+=y-c,c=y,f!==null&&(l=f),n({phase:"printing",jobId:t,jobState:f}),Rn(f)&&(this.#b=!0),f==="finished")return;if(this.#l)throw new h("job-failed",`The printer reported ${Oe(this.#l)} while printing. Nothing was cancelled on the printer.`,this.#l.event);if(f!==null&&Cn(f)){let b=f.toLowerCase(),I=b==="canceled"||b==="cancelled"?"The print was cancelled.":`The printer reports the job as "${f}".`;throw new h("job-failed",I,f)}let A=f==="pending"||f===null&&l==="pending";if(i>=r||A&&s>=o){let b=u==="pending"?" It is most likely out of paper: load paper, then press Resume, or Cancel.":"";throw new h("job-failed",`The job did not finish in time (last state: ${u?`"${u}"`:"none reported"}). Nothing was cancelled on the printer.${b}`,u)}await _t(this.#e.pollIntervalMs)}}async#x(){let{result:t}=await this.#f("mixed_status",{},this.#e.rpcMs);if(!_(t))throw new h("unexpected-reply","mixed_status came back in an unknown shape.",t);return t}async#f(t,n,r){Pt(t,n,this.#s),this.#C();let o=this.#t.nextId?.()??this.#P++;this.#S();let i=this.#t.command(t,n,o);this.#a("tx",`${this.#t.commandLabel} ${JSON.stringify({method:t,params:n,id:o})}`),await this.#A(i);let s=await this.#I(l=>{let u=Un(l,o);if(u)return{done:!0,value:u.reply,end:u.end};let f=this.#t.errorEvents?Mt(l):null;if(f){let{event:y,end:A}=f;return y.code!==dt&&this.#k(l.slice(0,A)),{done:!1,error:new h("rpc",`The printer rejected ${t}: ${Oe(y)}`,y.event),end:A}}return this.#m!==null?{done:!1,error:new je(`The printer answered ${t}, but the answer could not be decrypted. Check the Bluetooth address: the encryption key is made from it.`,this.#m)}:{done:!1}},{timeoutMs:r,onTimeout:()=>new h("timeout",`No reply to ${t} within ${Ae(r)}.`)});if(s.error!==void 0&&s.error!==null){let l=yt(s.error),u=l===null?Se(JSON.stringify(s.error)):z(l);throw new h("rpc",`The printer rejected ${t}: ${u}`,s)}if(!("result"in s))throw new h("unexpected-reply",`The reply to ${t} has no result.`,s);let c=U({method:t,params:n});return this.#y.has(c)&&(this.#o.set(c,s),this.#u.set(c,Date.now())),s}#h(t){let n=this.#E.then(t);return this.#E=n.catch(()=>{}),n}async#A(t){let n=this.#t.writeTimeoutMs??this.#e.writeMs,r,o=this.#r.send(t);o.catch(()=>{});try{await Promise.race([o,new Promise((i,s)=>{r=setTimeout(()=>s(new h("timeout",`The printer did not accept data within ${Ae(n)}. The connection was closed.`)),n)})])}catch(i){if(he(i,"timeout"))throw this.close().catch(()=>{}),i;if(this.#c)throw this.#w();let s=this.#t.link==="usb"?"USB":"Bluetooth";throw new h("transport",`${s} write failed: ${$e(i)}`,i)}finally{clearTimeout(r)}}#I(t,n){return new Promise((r,o)=>{let i,s=u=>{clearTimeout(c),clearTimeout(i),this.#i=null,u()},c=setTimeout(()=>s(()=>o(n.onTimeout())),n.timeoutMs),l=()=>{let u=t(this.#n);if(u.done){this.#k(this.#n.slice(0,u.end)),this.#n=this.#n.slice(u.end),s(()=>r(u.value));return}let{error:f}=u;if(f){u.end!==void 0&&(this.#n=this.#n.slice(u.end)),s(()=>o(f));return}let{unexpected:y}=u;if(y!==void 0&&n.settleMs!==void 0&&n.onUnexpected){let{onUnexpected:A}=n;clearTimeout(i),i=setTimeout(()=>s(()=>o(A(this.#n))),n.settleMs)}};this.#i={check:l,fail:u=>s(()=>o(u))},this.#c?this.#i.fail(this.#w()):l()})}#U(t){let{text:n,notes:r,unreadable:o}=this.#t.receive(t);for(let i of r)this.#a("note",i);o!==void 0&&(this.#m=o,this.#i?.check()),n&&(this.#a("rx",n.trim()),this.#n+=n,this.#n.length>It&&(this.#n=this.#n.slice(-It)),this.#i?.check())}#_(t){this.#c||(this.#c=!0,this.#a("note",t?`connection lost: ${t.message}`:"connection closed"),this.#i?.fail(this.#w()),this.onClose?.(t))}#w(){return new h("closed","The printer is no longer connected.")}#C(){if(this.#c)throw this.#w()}#S(){let t=this.#n.trim();t&&(this.#k(t),this.#a("note",`ignored late data: ${Se(t)}`)),this.#n="",this.#m=null}#k(t){this.#t.errorEvents&&this.#g!==null&&(this.#l??=Tt(t))}#a(t,n){this.#p?.({at:Date.now(),dir:t,text:n})}};function _t(e){return new Promise(t=>setTimeout(t,e))}function Ae(e){return`${Math.round(e/100)/10} s`}function Se(e,t=160){let n=e.trim();return n.length>t?`${n.slice(0,t)}\u2026`:n}function $e(e){return e instanceof Error?e.message:String(e)}function Nt(){if(!(typeof navigator>"u"))return navigator.serial}function Lt(){return Nt()!==void 0}async function Ot(){let e=Nt();if(!e)throw new h("transport","This browser has no Web Serial.");try{return await e.requestPort({filters:[{bluetoothServiceClassId:w.sppServiceClassId}],allowedBluetoothServiceClassIds:[w.sppServiceClassId]})}catch(t){if(!(t instanceof TypeError))throw t;return e.requestPort()}}function Ut(e){return e instanceof Error?e.name&&e.name!=="Error"?`${e.name}: ${e.message}`:e.message:String(e)}var X=class e{port;#r;#e=null;#p=null;#s=null;#t=null;#y=null;#o=!1;#u=!1;#n=()=>this.#i(new Error("The Bluetooth serial port went away."));constructor(t,n){this.port=t,this.#r=n}static async open(t,n){let r=n===null?null:pe(n);try{await t.open({baudRate:w.baudRate,bufferSize:w.readBufferSize})}catch(o){throw new h("transport",`The browser could not open the printer's Bluetooth serial port (${Ut(o)}). Nothing was sent.`,o)}if(!t.readable||!t.writable)throw await t.close().catch(()=>{}),new h("transport","The Bluetooth serial port opened without streams. Nothing was sent.");return new e(t,r)}static async reopen(t,n,r={}){let o=Date.now()+(r.timeoutMs??6e3);for(;;)try{return await e.open(t,n)}catch(i){if(!(i instanceof h&&i.code==="transport")||Date.now()>=o)throw i;await new Promise(s=>setTimeout(s,r.retryMs??300))}}start(t,n){if(this.#t)throw new Error("transport already started");this.#t=t,this.#y=n,this.port.addEventListener("disconnect",this.#n),this.#s=this.#m()}async send(t){if(wt(t,this.#r),this.#o||this.#u||!this.port.writable)throw new h("closed","The printer is no longer connected.");this.#e??=this.port.writable.getWriter(),await this.#e.write(t)}async close(){if(!this.#o){this.#o=!0,this.port.removeEventListener("disconnect",this.#n);try{await this.#p?.cancel().catch(()=>{}),await this.#s?.catch(()=>{});let t=this.#e;this.#e=null,t&&(await t.abort().catch(()=>{}),t.releaseLock()),await this.port.close().catch(()=>{})}finally{this.#i()}}}async#m(){for(;!this.#o&&this.port.readable;){let t=this.port.readable.getReader();this.#p=t;try{for(;;){let{value:n,done:r}=await t.read();if(r){this.#o||this.#i(new Error("The Bluetooth connection was lost."));return}n&&n.length>0&&this.#t?.(n)}}catch(n){if(this.#o)return;if(!this.port.readable){this.#i(new Error(Ut(n)));return}}finally{t.releaseLock(),this.#p=null}}this.#o||this.#i(new Error("The Bluetooth connection was lost."))}#i(t){this.#u||(this.#u=!0,this.#y?.(t),t&&!this.#o&&this.close())}};var a=e=>document.getElementById(e),T=a("canvas"),Nn=T.getContext("2d",{willReadFrequently:!0}),jt=["zoom","sun","drop","warm"],Bt=()=>({fit:"fit",tone:0,zoom:100,sun:0,drop:0,warm:0,rot:0,x:0,y:0}),p=Bt(),g=null,Ft="",Be=0,j=null,Fe=0,d={busy:"",message:"",error:"",number:null,device:null},H=!1,M=null,$t,te=!1,k=null,Q=null,C="",F="",L="",ke=!1,Ee=!1,Z=null,N=!1;function ne(e){clearTimeout($t),a("toast").textContent=e,a("toast").hidden=!1,$t=setTimeout(()=>a("toast").hidden=!0,4400)}function D(){for(let e of jt){let t=a(e),n=p[e];t.value=n,a(e+"Out").textContent=e==="zoom"?n+"%":(n>0?"+":"")+n,t.style.setProperty("--pos",(n-t.min)/(t.max-t.min)*100+"%")}for(let e of["fit","tone"])for(let t of a(e).children)t.setAttribute("aria-pressed",String(p[e])===t.dataset[e]?"true":"false");a("empty").hidden=!!g,T.hidden=!g,a("guide").hidden=!g||!a("safe").checked,a("change").lastElementChild.textContent=g?"\u66F4\u6362\u7167\u7247":"\u9009\u62E9\u7167\u7247",a("save").disabled=a("rotate").disabled=!g||te,x(),Ve()}function Dt(){p=Bt(),g&&g.width>g.height&&(p.rot=1),D()}function Jt(e,t){let[n,r]=p.rot%2?[g.height,g.width]:[g.width,g.height],o=p.fit==="frame"?e*.055:0,i=e-2*o,s=t-2*o,c=(p.fit==="fit"?Math.min:Math.max)(i/n,s/r)*p.zoom/100,l=Math.abs(n*c-i)/2,u=Math.abs(r*c-s)/2;return{zoom:c,edge:o,dx:l,dy:u}}function Ln(e,t,n){if(!p.tone&&!p.sun&&!p.drop&&!p.warm)return;let r=e.getImageData(0,0,t,n),o=r.data,i=1+p.drop/100,s=p.sun*1.45,c=p.warm*.82,l=p.tone,u=new Float32Array(256);for(let f=0;f<256;f++)u[f]=l*18*Math.sqrt(f/255)*(1-f/255)**2*2.2;for(let f=0;f<o.length;f+=4){if(!o[f+3])continue;let y=o[f],A=o[f+1],b=o[f+2],I=54*y+183*A+19*b>>8,G=I+s+u[I];o[f]=G+(y-I)*i+c+l*.05*Math.max(0,y-A),o[f+1]=G+(A-I)*i+c*.09,o[f+2]=G+(b-I)*i-c}e.putImageData(r,0,0)}function He(e){if(!g)return;let t=e.canvas.width,n=e.canvas.height,{zoom:r,edge:o,dx:i,dy:s}=Jt(t,n);e.clearRect(0,0,t,n),e.save(),e.beginPath(),e.rect(o,o,t-2*o,n-2*o),e.clip(),e.translate(t/2+i*p.x,n/2+s*p.y),e.rotate(p.rot*Math.PI/2),e.imageSmoothingQuality="high",e.drawImage(g,-g.width*r/2,-g.height*r/2,g.width*r,g.height*r),e.restore(),Ln(e,t,n),e.save(),e.globalCompositeOperation="destination-over",e.fillStyle="#fff",e.fillRect(0,0,t,n),e.restore()}T.width=520;T.height=780;function Ve(){Fe||!g||(Fe=requestAnimationFrame(()=>{Fe=0,He(Nn)}))}function On(){let e=document.createElement("canvas");return e.width=1040,e.height=1560,He(e.getContext("2d",{willReadFrequently:!0})),new Promise((t,n)=>e.toBlob(r=>r?t(r):n(Error("\u7167\u7247\u5904\u7406\u5931\u8D25")),"image/png"))}async function Ge(e){if(!e||H||document.querySelector("dialog[open]")||d.busy==="print")return;if(e.size>64*1024*1024)return ne("\u8BF7\u9009\u7528 64 MB \u4EE5\u5185\u7684\u7167\u7247\u3002");let t=++Be;te=!0,x();let n;try{if(n=await createImageBitmap(e,{imageOrientation:"from-image"}),t!==Be){n.close();return}if(!n.width||!n.height||n.width*n.height>1e8)throw Error();g&&g.close(),g=n,d.busy||(d.error="",d.message="",Ee=!1,N=!1),Ft=(e.name||"\u7167\u7247").replace(/\.[^.]+$/,""),a("sheet").title="\u62D6\u52A8\u753B\u9762\u8C03\u6574\u4F4D\u7F6E \xB7 \u6EDA\u8F6E\u7F29\u653E",Dt()}catch{n&&n!==g&&n.close(),ne("\u65E0\u6CD5\u6253\u5F00\u7167\u7247\uFF0C\u8BF7\u9009\u62E9\u6709\u6548\u7684 JPG\u3001PNG \u6216 WebP \u6587\u4EF6\u3002")}finally{t===Be&&(te=!1,D())}}a("empty").onclick=a("change").onclick=()=>a("file").click();a("file").onchange=e=>{Ge(e.target.files[0]),e.target.value=""};window.ondragover=e=>{e.preventDefault(),e.dataTransfer.types.includes("Files")&&a("stage").classList.add("dragging")};window.ondragleave=e=>{e.relatedTarget||a("stage").classList.remove("dragging")};window.ondrop=e=>{e.preventDefault(),a("stage").classList.remove("dragging"),Ge(e.dataTransfer.files[0])};window.onpaste=e=>{e.clipboardData.files.length&&Ge(e.clipboardData.files[0])};for(let e of jt)a(e).oninput=t=>{p[e]=+t.target.value,D()};for(let e of["fit","tone"])a(e).onclick=t=>{let n=t.target.closest("button");n&&(e==="tone"?p.tone=+n.dataset.tone:(p.fit=n.dataset.fit,p.x=p.y=0,p.zoom=100),D())};a("rotate").onclick=()=>{p.rot=(p.rot+1)%4,p.x=p.y=0,D()};a("reset").onclick=Dt;a("safe").onchange=D;var Pe=e=>Math.min(1,Math.max(-1,e));T.onpointerdown=e=>{!g||e.button!==0||(T.setPointerCapture(e.pointerId),j={x:p.x,y:p.y,ox:e.clientX,oy:e.clientY,id:e.pointerId})};T.onpointermove=e=>{if(!j||j.id!==e.pointerId)return;let{dx:t,dy:n}=Jt(T.clientWidth,T.clientHeight);p.x=t>.5?Pe(j.x+(e.clientX-j.ox)/t):0,p.y=n>.5?Pe(j.y+(e.clientY-j.oy)/n):0,Ve()};T.onlostpointercapture=()=>j=null;T.onwheel=e=>{g&&(e.preventDefault(),p.zoom=Math.min(300,Math.max(100,p.zoom-Math.sign(e.deltaY)*5)),D())};T.onkeydown=e=>{let t={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];t&&(e.preventDefault(),p.x=Pe(p.x+t[0]*.06),p.y=Pe(p.y+t[1]*.06),Ve())};a("save").onclick=async()=>{try{let e=await On(),t=document.createElement("a");t.href=URL.createObjectURL(e),t.download=Ft+"-1S.png",t.click(),setTimeout(()=>URL.revokeObjectURL(t.href),15e3)}catch(e){ne(e.message)}};var De="Mi1S.Direct.v6.";function Ke(e){try{return localStorage.getItem(De+e)||""}catch{return""}}function V(e,t){try{return t?localStorage.setItem(De+e,String(t)):localStorage.removeItem(De+e),!0}catch{return!1}}function Te(e){if(typeof e!="string")return"";let t=e.trim().toUpperCase().replace(/[\s:.-]/g,"");return/^[0-9A-F]{12}$/.test(t)&&!/^(0{12}|F{12})$/.test(t)?t.match(/../g).join(":"):""}function $n(){if(location.protocol!=="file:"||!location.hash.startsWith("#mi1s="))return"";let e=location.hash.slice(6);return history.replaceState(null,"",location.href.split("#")[0]),/^[0-9a-f]{12}$/i.test(e)?Te(e):""}a("remember").checked=Ke("remember")!=="off";C=$n();var ee=C?"Windows \u5DF2\u8BC6\u522B":"";!C&&a("remember").checked&&(C=Te(Ke("address")),C&&(ee="\u5DF2\u8BB0\u4F4F\u5730\u5740"));var Je=!1;d.number=Number(Ke("job"))||null;var B=Lt()&&window.isSecureContext,qe="\u672A\u80FD\u81EA\u52A8\u8BFB\u53D6\u84DD\u7259\u5730\u5740\u3002\u8BF7\u786E\u8BA4\u6253\u5370\u673A\u5DF2\u914D\u5BF9\u4E14\u672A\u88AB\u5360\u7528\uFF0C\u6216\u586B\u5199\u4E00\u6B21\u5B8C\u6574\u5730\u5740\u3002",jn="\u6B63\u5728\u8BC6\u522B\u6A59\u8272\u6821\u51C6\u5361\uFF0C\u9000\u5361\u540E\u4F1A\u7EE7\u7EED\u6253\u5370\u3002\u8BF7\u52FF\u62C9\u5361\u3002",ze={5002:"\u8BBE\u5907\u4E0D\u63A5\u53D7\u5F53\u524D\u6253\u5370\u53C2\u6570\u3002",6003:"\u8BBE\u5907\u65E0\u6CD5\u89E3\u7801\u7167\u7247\u3002",7001:"\u8BF7\u5173\u597D\u6253\u5370\u673A\u4E0A\u76D6\u3002",7002:"\u6253\u5370\u5934\u8FC7\u70ED\uFF0C\u8BF7\u7B49\u5F85\u51B7\u5374\u3002",7101:"\u6CA1\u6709\u76F8\u7EB8\uFF0C\u8BF7\u68C0\u67E5\u7EB8\u4ED3\u3002",7102:"\u8BF7\u4F7F\u7528\u914D\u5957\u7684 2 \xD7 3 \u82F1\u5BF8\u76F8\u7EB8\u3002",7103:"\u8FDB\u7EB8\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u88C5\u7EB8\u65B9\u5411\u3002",7104:"\u6253\u5370\u673A\u62A5\u544A\u5361\u7EB8\u3002",7109:"\u8BBE\u5907\u63D0\u793A\u7F3A\u5C11\u6821\u51C6\u5361\u3002\u8BF7\u5C06\u914D\u5957\u6A59\u8272\u5361\u653E\u5728\u76F8\u7EB8\u6700\u5E95\u90E8\uFF0C\u6761\u7801\u671D\u4E0B\u3002",7308:"\u8BF7\u7B49\u5F85\u6253\u5370\u673A\u51B7\u5374\u3002",7310:"\u7535\u91CF\u8FC7\u4F4E\uFF0C\u8BF7\u5145\u7535\u3002",7311:"\u8BF7\u7ED9\u6253\u5370\u673A\u5145\u7535\u3002",8001:"\u8BBE\u5907\u627E\u4E0D\u5230\u8BE5\u4EFB\u52A1\u3002",8002:"\u6253\u5370\u961F\u5217\u5DF2\u6EE1\u3002",8004:"\u7167\u7247\u6587\u4EF6\u592A\u5927\u3002",8006:"\u7535\u91CF\u4E0D\u8DB3\uFF0C\u8BF7\u5145\u7535\u3002",8201:"\u8BF7\u6838\u5BF9\u6253\u5370\u673A\u7684\u5B8C\u6574\u84DD\u7259\u5730\u5740\uFF0C\u65AD\u5F00\u540E\u91CD\u65B0\u8FDE\u63A5\u3002"},Ye={idle:"\u7A7A\u95F2",processing:"\u6B63\u5728\u5904\u7406",pending:"\u7B49\u5F85\u76F8\u7EB8",printing:"\u6B63\u5728\u6253\u5370",downloading:"\u63A5\u6536\u7167\u7247",smart_sheet:"\u6B63\u5728\u6821\u51C6",calibrating:"\u6B63\u5728\u6821\u51C6",pre_heat:"\u6B63\u5728\u9884\u70ED",load_paper:"\u6B63\u5728\u8FDB\u7EB8",decoding:"\u89E3\u6790\u7167\u7247",canceled:"\u5DF2\u53D6\u6D88",cancelled:"\u5DF2\u53D6\u6D88",aborted:"\u5DF2\u4E2D\u6B62",finished:"\u5DF2\u5B8C\u6210",error:"\u51FA\u9519"};function le(e){let t=e?.detail,n=t?.error?.code??t?.error??t?.params?.code??t?.code;return typeof n=="number"&&n?(ze[Math.abs(n)]||"\u6253\u5370\u673A\u62A5\u544A\u9519\u8BEF\u3002")+"\uFF08"+n+"\uFF09":e instanceof E?e.message:e?.name==="NotFoundError"?"\u672A\u9009\u62E9\u8BBE\u5907\u3002\u8BF7\u5728 Windows \u4E2D\u786E\u8BA4\u5DF2\u914D\u5BF9\uFF0C\u9009\u62E9\u6253\u5370\u673A\u7684\u84DD\u7259\u4E32\u53E3\u3002":e?.name==="SecurityError"||e?.name==="NotAllowedError"?"\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u4E32\u53E3\u8BBF\u95EE\uFF0C\u8BF7\u5728\u684C\u9762\u7248 Chrome \u6216 Edge \u4E2D\u6253\u5F00\u672C\u9875\u5E76\u5141\u8BB8\u8FDE\u63A5\u3002":{timeout:"\u6253\u5370\u673A\u6CA1\u6709\u56DE\u590D\u3002\u8BF7\u65AD\u5F00\u624B\u673A\u548C\u5176\u4ED6\u6253\u5370\u7A0B\u5E8F\uFF0C\u786E\u8BA4\u84DD\u706F\u95EA\u70C1\uFF0C\u518D\u6838\u5BF9\u5B8C\u6574\u84DD\u7259\u5730\u5740\u5E76\u9009\u62E9\u5BF9\u5E94\u7684\u6253\u5370\u673A\u3002",closed:"\u84DD\u7259\u8FDE\u63A5\u4E2D\u65AD\u3002","not-ready":"\u6253\u5370\u673A\u5C1A\u672A\u7A7A\u95F2\uFF0C\u6682\u672A\u63D0\u4EA4\u7167\u7247\u3002","job-failed":"\u6253\u5370\u673A\u6CA1\u6709\u786E\u8BA4\u4EFB\u52A1\u5B8C\u6210\u3002","unexpected-reply":"\u56DE\u590D\u683C\u5F0F\u4E0D\u5339\u914D\uFF0C\u8BF7\u6838\u5BF9\u8BBE\u5907\u548C\u84DD\u7259\u5730\u5740\u3002",transport:"\u65E0\u6CD5\u6253\u5F00\u84DD\u7259\u4E32\u53E3\u3002\u8BF7\u5173\u95ED\u5360\u7528\u6253\u5370\u673A\u7684\u5176\u4ED6\u7A0B\u5E8F\u5E76\u68C0\u67E5\u914D\u5BF9\u3002",busy:"\u5DF2\u6709\u4EFB\u52A1\u8FDB\u884C\u4E2D\u3002","bad-image":"\u65E0\u6CD5\u751F\u6210\u53EF\u6253\u5370\u7684 JPEG\u3002"}[e?.code]||"\u672A\u80FD\u5B8C\u6210\u64CD\u4F5C\uFF0C\u8BF7\u68C0\u67E5\u84DD\u7259\u8FDE\u63A5\u548C\u8BBE\u5907\u72B6\u6001\u3002"}var E=class extends Error{},O=()=>!!k&&!k.closed;function ve(e){return[e?.job_state,e?.category,e?.sub_category,e?.stage].some(t=>typeof t=="string"&&/^(smart[_ -]?sheet|calibrating|calibration)$/.test(t.toLowerCase()))}function ce(e){if(!e||typeof e.category!="string"||!Number.isInteger(e.error))throw new E("\u672A\u53D6\u5F97\u6709\u6548\u72B6\u6001\uFF0C\u8BF7\u6838\u5BF9\u6253\u5370\u673A\u3002");let t=e.battery_pct??e["battery-level"],n=Number.isFinite(t)&&t>=0&&t<=100?t:null;d.device={battery:n,status:e.category,error:e.error,card:ve(e),time:new Date().toLocaleTimeString("zh-CN",{hour12:!1})},x()}var We=class extends ae{nextStatus=0;async getJobInfo(t){let n=await super.getJobInfo(t);if(!this.printing||!n)return n;if(Z=n,N=ve(n),!N&&["downloading","processing","printing","pending"].includes(n.job_state)&&Date.now()>=this.nextStatus){this.nextStatus=Date.now()+3500;try{let r=await this.getStatus();if((r.job_id==null||r.job_id===t)&&(ce(r),N=ve(r),r.error))throw new E((ze[Math.abs(r.error)]||"\u8BBE\u5907\u62A5\u9519\u3002")+"\uFF08"+r.error+"\uFF09")}catch(r){if(r?.code!=="timeout"||this.closed)throw r}}return N&&(Ee=!0),n}};function x(){let e=d.busy,t=O(),n=d.device,r=!!e||H,o=t&&n&&(n.error!==0||n.status!=="idle"),i=!!C;a("light").textContent=e==="connect"?"\u8FDE\u63A5\u4E2D":e==="print"?"\u4EFB\u52A1\u8FDB\u884C\u4E2D":e==="disconnect"?"\u65AD\u5F00\u4E2D":B?t?o?"\u8BF7\u68C0\u67E5\u8BBE\u5907":"\u5DF2\u8FDE\u63A5":"\u672A\u8FDE\u63A5":"\u4E0D\u652F\u6301\u4E32\u53E3",a("dot").dataset.kind=e?"wait":o||!B||L?"error":t?"ok":"",a("charge").textContent=n?.battery!=null?n.battery+"%":"\u2014 %",a("level").style.width=(n?.battery||0)+"%",a("state").textContent=n?n.error?"\u9519\u8BEF\u7801 "+n.error:n.card?"\u6B63\u5728\u6821\u51C6":"\u72B6\u6001 \xB7 "+(Ye[n.status]||n.status):"\u84DD\u7259 \xB7 1S \u56FD\u884C",a("when").textContent=n?"\u8BFB\u53D6\u4E8E "+n.time:i?ee:"\u81EA\u52A8\u8BC6\u522B\u5730\u5740",a("check").lastElementChild.textContent=Je?"\u6B63\u5728\u8BC6\u522B\u5730\u5740\u2026":e==="connect"?"\u6B63\u5728\u8FDE\u63A5\u2026":e==="check"?"\u8BFB\u53D6\u4E2D\u2026":t?"\u5237\u65B0\u72B6\u6001":"\u8FDE\u63A5\u6253\u5370\u673A",a("check").disabled=r||!B,a("config").disabled=r||!B,a("config").hidden=t,a("leave").hidden=!t,a("leave").disabled=r,a("linkHint").textContent=B?L||n?.error&&ze[Math.abs(n.error)]||"":"\u8BF7\u7528 Windows \u684C\u9762\u7248 Chrome \u6216 Edge \u6253\u5F00\uFF0C\u5F53\u524D\u6D4F\u89C8\u5668\u4E0D\u652F\u6301\u84DD\u7259\u4E32\u53E3\u3002",a("linkHint").hidden=!a("linkHint").textContent,a("enterAddress").hidden=L!==qe||r||t,a("print").disabled=r||te||!g||!B,a("print").lastElementChild.textContent=e==="print"?"\u6B63\u5728\u6253\u5370\u2026":H?"\u751F\u6210\u9884\u89C8\u2026":g&&!t?"\u8FDE\u63A5\u540E\u6253\u5370":"\u6253\u5370 1 \u5F20",a("change").disabled=a("empty").disabled=e==="print"||te||H,a("query").disabled=r||!t,a("confirm").disabled=r||!t||!M,a("notice").classList.toggle("error",!!d.error),a("notice").dataset.card=String(N),a("notice").textContent=d.error||d.message||(g?t?"\u786E\u8BA4\u524D\u53EF\u67E5\u770B\u6700\u7EC8\u6548\u679C \xB7 \u6253\u5370\u524D\u81EA\u52A8\u68C0\u67E5\u8BBE\u5907":"\u8BF7\u8FDE\u63A5\u6253\u5370\u673A\uFF0C\u518D\u786E\u8BA4\u6253\u5370":"\u9009\u62E9\u7167\u7247\u540E\u5373\u53EF\u9884\u89C8\u5E76\u786E\u8BA4\u6253\u5370"),a("meter").parentElement.hidden=e!=="print"||!d.percent,a("meter").style.width=(d.percent||0)+"%",a("recent").textContent=d.number?"\u6700\u8FD1\u7684\u4EFB\u52A1\u53F7\u4E3A "+d.number+"\u3002":"\u53EF\u8F93\u5165\u8BBE\u5907\u8FD4\u56DE\u7684\u4EFB\u52A1\u53F7\u3002",a("result").textContent=e==="job"?"\u6B63\u5728\u67E5\u8BE2\u2026":t?F||"\u4EC5\u67E5\u8BE2\u5DF2\u6709\u4EFB\u52A1\uFF0C\u4E0D\u4F1A\u91CD\u590D\u6253\u5370\u3002":"\u8BF7\u5148\u8FDE\u63A5\u6253\u5370\u673A\u3002"}function ue(e){d.busy=e,L="",x()}function Wt(){d.busy||O()||(a("address").value=C,a("pairHint").textContent="",a("where").open=L===qe,a("pair").showModal(),a(a("where").open?"address":"pairGo").focus())}a("copy").onclick=async()=>{let e=a("command");try{await navigator.clipboard.writeText(e.textContent),a("copy").textContent="\u5DF2\u590D\u5236\uFF0C\u7C98\u8D34\u5230 PowerShell"}catch{let t=document.createRange();t.selectNodeContents(e),getSelection().removeAllRanges(),getSelection().addRange(t),a("copy").textContent="\u8BF7\u6309 Ctrl+C \u590D\u5236\u9009\u4E2D\u7684\u547D\u4EE4"}};a("forget").onclick=()=>{C="",ee="",V("address",""),V("job",""),d.number=null,F="",L="",a("address").value="",a("pairHint").textContent="\u5DF2\u6E05\u9664\u7F51\u9875\u8BB0\u4F4F\u7684\u5730\u5740\u548C\u4EFB\u52A1\u53F7\u3002";let e=Q;Q=null,e?.forget&&e.forget().catch(()=>{}),x()};a("remember").onchange=()=>{let e=a("remember").checked;V("remember",e?"":"off"),e||V("address","")};a("pairForm").onsubmit=e=>{e.preventDefault();let t=a("address").value.trim(),n=Te(t);if(t&&!n){a("pairHint").textContent="\u7559\u7A7A\u53EF\u81EA\u52A8\u8BC6\u522B\uFF0C\u6216\u586B\u5199\u5B8C\u6574\u7684 12 \u4F4D\u5341\u516D\u8FDB\u5236\u5730\u5740\u3002",a("address").focus();return}a("pair").close(),Vt(n,!0)};function Ht(e){k===e&&(k=null,d.device=null,a("proof").open&&a("proof").close(),d.busy!=="disconnect"&&(L="\u84DD\u7259\u5DF2\u65AD\u5F00\uFF0C\u8BF7\u68C0\u67E5\u6253\u5370\u673A\u3002"),x())}async function Bn(){if(d.busy)return;ue("disconnect");let e=k;try{await e?.close()}finally{Ht(e),d.busy="",x()}}async function Fn(e){let t=await X.open(e,null),n=new ae(t,{wire:gt(),settings:[],firstId:1,timing:{rpcMs:5200}});try{let r=await n.getDeviceInfo(),o=Te(r.mac);if(!o)throw new E("\u6253\u5370\u673A\u6CA1\u6709\u8FD4\u56DE\u6709\u6548\u7684\u84DD\u7259\u5730\u5740\u3002");return o}finally{await n.close()}}async function Vt(e,t){if(d.busy||!B||O())return;ue("connect");let n=null;try{let r=t||!Q?await Ot():Q,o=r.getInfo().bluetoothServiceClassId;if(o!==4353&&String(o).toLowerCase()!==w.sppServiceClassId)throw new E("\u8BF7\u9009\u62E9\u6253\u5370\u673A\u7684\u84DD\u7259\u4E32\u53E3\uFF0C\u4E0D\u80FD\u4F7F\u7528\u666E\u901A USB \u4E32\u53E3\u3002");let i=!e;if(i){Je=!0,x();try{e=await Fn(r)}catch(l){throw l?.code==="transport"||l?.code==="closed"?l:new E(qe)}finally{Je=!1,x()}}let s=i?await X.reopen(r,e):await X.open(r,e);n=new We(s,{wire:mt(e),firstId:1,settings:[],timing:{rpcMs:1e4,jobInfoMs:5e3,maxPendingMs:12e4,jobTimeoutMs:22e4}});let c=await n.getStatus();if(n.closed)throw new E("\u84DD\u7259\u8FDE\u63A5\u5DF2\u65AD\u5F00\u3002");ce(c),k=n,i?ee="\u6253\u5370\u673A\u5DF2\u8BC6\u522B":C!==e&&(ee="\u5DF2\u9A8C\u8BC1\u5730\u5740"),C=e,Q=r,n.onClose=()=>Ht(n),a("remember").checked&&!V("address",e)?ne("\u8FDE\u63A5\u6210\u529F\uFF0C\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u8BB0\u4F4F\u5730\u5740\u3002"):(i||ee==="Windows \u5DF2\u8BC6\u522B")&&ne("\u5DF2\u81EA\u52A8\u83B7\u53D6\u84DD\u7259\u5730\u5740\uFF0C\u6253\u5370\u673A\u8FDE\u63A5\u6210\u529F\u3002"),(!d.number||!d.error)&&(d.error="",d.message=""),F=""}catch(r){n&&await n.close().catch(()=>{}),d.device=null,k=null,Q=null,L=le(r)}finally{d.busy="",x()}}async function Gt(){if(!d.busy){if(!O())return Vt(C,!1);ue("check");try{ce(await k.getStatus())}catch(e){L=le(e),await k?.close().catch(()=>{}),k=null,d.device=null}finally{d.busy="",x()}}}a("check").onclick=Gt;a("config").onclick=Wt;a("enterAddress").onclick=Wt;a("leave").onclick=Bn;async function Dn(){let e=document.createElement("canvas");e.width=1040,e.height=1560,He(e.getContext("2d",{willReadFrequently:!0}));for(let t of[.96,.94,.92,.9,.87,.84,.8,.75,.7,.64,.58,.5,.42,.34,.26,.2]){let n=await new Promise(r=>e.toBlob(r,"image/jpeg",t));if(n?.type==="image/jpeg"&&n.size<=500*1024)return n}throw new E("\u65E0\u6CD5\u751F\u6210 500 KB \u5185\u7684 JPEG\uFF0C\u8BF7\u66F4\u6362\u7167\u7247\u3002")}function Xe(){M?.src&&URL.revokeObjectURL(M.src),M=null,a("finalImage").removeAttribute("src")}a("proof").onclose=Xe;a("print").onclick=async()=>{if(!(!g||H||te||d.busy||!B)){if(!O())return Gt();H=!0,x();try{let e=await Dn();if(M={blob:e,src:URL.createObjectURL(e),owner:k},a("finalImage").src=M.src,await a("finalImage").decode(),!O()||M.owner!==k)throw new E("\u84DD\u7259\u5DF2\u65AD\u5F00\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5\u3002");a("proof").showModal()}catch(e){Xe(),ne(le(e))}finally{H=!1,x()}}};function Jn(e){if(e.phase==="checking"&&(d.message="\u6B63\u5728\u68C0\u67E5\u8BBE\u5907\u72B6\u6001\u2026"),e.phase==="creating"&&(ke=!0,d.number=null,V("job",""),d.message="\u6B63\u5728\u521B\u5EFA\u5355\u5F20\u4EFB\u52A1\u2026"),e.phase==="sending"&&(d.number||(d.number=e.jobId,V("job",e.jobId)),d.percent=Math.floor(e.bytesSent*100/e.totalBytes),d.message="#"+e.jobId+" \xB7 \u4F20\u8F93\u7167\u7247 "+d.percent+"%"),e.phase==="printing"){let t=N?jn:e.jobState==="pending"?"\u7B49\u5F85\u76F8\u7EB8\uFF0C\u8BF7\u68C0\u67E5\u7EB8\u4ED3\u3002":e.jobState==="finished"?"\u6B63\u5728\u6838\u5BF9\u4EFB\u52A1\u7ED3\u679C\u2026":(Ye[e.jobState]||"\u7B49\u5F85\u6253\u5370\u673A\u5904\u7406")+"\u2026";d.message="#"+e.jobId+" \xB7 "+t}x()}a("confirm").onclick=async()=>{if(!M||d.busy||!O()||M.owner!==k)return;let{blob:e,owner:t}=M;Xe(),a("proof").close(),d.percent=0,d.error="",d.message="\u51C6\u5907\u6253\u5370\u2026",Z=null,ke=!1,Ee=!1,N=!1,F="",ue("print");try{let n=new Uint8Array(await e.arrayBuffer()),r=await t.print(n,Jn);if(!Z||Z.job_id!==r.jobId||Z.prt_copies!=null&&Z.prt_copies!==1)throw new E("\u4EFB\u52A1\u53F7\u6216\u6253\u5370\u4EFD\u6570\u672A\u786E\u8BA4\u3002");r.status&&O()?ce(r.status):d.device=null,d.message="\u4EFB\u52A1 #"+r.jobId+" \u5DF2\u5B8C\u6210\uFF0C\u8BF7\u53D6\u8D70\u7167\u7247\u3002"+(Ee?" \u5DF2\u6536\u5230\u6821\u51C6\u72B6\u6001\u3002":"")}catch(n){n?.code==="not-ready"&&n.detail?.category&&Number.isInteger(n.detail.error)&&ce(n.detail),d.message="",d.error=(d.number&&ke?"\u4EFB\u52A1 #"+d.number+" \xB7 ":"")+le(n)+(ke?" \u8BF7\u6838\u5BF9\u51FA\u7EB8\uFF0C\u52FF\u91CD\u590D\u63D0\u4EA4\u3002":" \u672A\u63D0\u4EA4\u7167\u7247\u3002")}finally{N=!1,d.busy="",x()}};a("howCard").onclick=()=>a("cards").showModal();a("help").onclick=()=>a("info").showModal();a("history").onclick=()=>{a("number").value=d.number||"",F="",a("tasks").showModal(),x()};a("lookup").onsubmit=async e=>{if(e.preventDefault(),!O()||d.busy)return;let t=Number(a("number").value);if(!Number.isInteger(t)||t<1||t>4294967295){F="\u8BF7\u8F93\u5165\u6709\u6548\u7684\u4EFB\u52A1\u53F7\u3002",x();return}ue("job");try{let n=await k.getJobInfo(t);if(!n||!n.job_state)throw new E("\u6CA1\u6709\u4E0E\u8BE5\u7F16\u53F7\u5339\u914D\u7684\u4EFB\u52A1\u3002");F="\u4EFB\u52A1 #"+t+" \xB7 "+(ve(n)?"\u6B63\u5728\u6821\u51C6":Ye[n.job_state]||n.job_state)+(Number.isInteger(n.prt_copies)?" \xB7 \u5DF2\u5370 "+n.prt_copies+" \u5F20":"")}catch(n){F=le(n)}finally{d.busy="",x()}};window.addEventListener("beforeunload",e=>{d.busy==="print"&&(e.preventDefault(),e.returnValue=!0)});window.addEventListener("pagehide",()=>{k&&k.close().catch(()=>{})});document.querySelectorAll("[data-close]").forEach(e=>e.onclick=()=>e.closest("dialog").close());D();})();
+</script></body>
+<!--
+Bluetooth printer modules adapted from https://github.com/khromov/mi-photo-printer-studio-web/tree/7bae2b8ee6dca9fb1bc82fe4e41f0aa2de37ab9f/src/lib/printer
+Changes: accept Chinese 1S replies, read a single device info record and validate the current printer job ID.
+MIT License
+
+Copyright (c) 2026 Stanislav Khromov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Chinese 1S compatibility notes and patch from https://github.com/Reitangle/mi-photo-printer-docker
+MIT License
+
+Copyright (c) 2026 mi-photo-printer-docker contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+</html>

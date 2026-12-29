@@ -2,6 +2,8 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><title>口袋冲印室 · 1S 直连版</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="用 Windows 桌面版 Chrome 或 Edge，通过蓝牙连接米家口袋照片打印机 1S。照片在本机预览、调色和打印。">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="__ICON__"><style>__STYLES__</style></head>
 <body><div class="shell">
 <header><img class="mark" alt="" src="__ICON__"><h1>口袋冲印室</h1><span class="subbrand">米家口袋照片打印机 1S</span>
@@ -51,6 +53,7 @@
 <div class="readout"><span id="state">蓝牙 · 1S 国行</span><span id="when">等待连接</span></div>
 </div>
 <div class="links"><button class="connect" id="check"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12-6 4V2l6 4L6 18"/></svg><span>连接打印机</span></button><button id="leave" hidden>断开</button><button id="config" title="蓝牙地址设置" aria-label="蓝牙地址设置"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6m4 0h6M4 12h10m4 0h2M4 18h2m4 0h10M14 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0"/></svg></button></div><div id="linkHint" aria-live="polite" hidden></div>
+<button id="enterAddress" hidden>查找并填写蓝牙地址</button>
 </section>
 <section class="card adjust">
 <div class="row"><h2><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>照片调整</h2><button id="reset"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7 M4 4v6h6"/></svg>重置</button></div>
@@ -66,18 +69,20 @@
 <div class="meter" hidden><div id="meter"></div></div>
 </div>
 </aside></main>
-<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>离线直连 <i></i> 1S · V6</span></footer>
+<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V6</span></footer>
 </div>
 <dialog id="proof"><h2>确认打印</h2><p>米家口袋打印机 1S · 1 张相纸</p><img id="finalImage" alt="即将打印的照片"><small>安全线不会印出，实际边缘和颜色可能略有差异。</small><div class="dialogActions"><button data-close>返回调整</button><button id="confirm" class="primary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg>确认打印 1 张</button></div></dialog>
 <dialog id="tasks"><div class="row"><h2>任务查询</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p id="recent"></p><form id="lookup"><input id="number" aria-label="打印任务号" inputmode="numeric" required pattern="[0-9]{1,10}" maxlength="10" placeholder="输入任务号"><button id="query" class="primary">查询</button></form><p id="result" role="status">仅向打印机查询，不会重新提交照片。</p></dialog>
 <dialog id="info"><div class="row"><h2>使用帮助</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
-<h3>首次连接</h3><p>先在 Windows 中配对，关闭手机上的米家和其他打印工具。用 Chrome 或 Edge 打开网页，点击「连接打印机」，选择对应的米家口袋打印机。网页会向选中的设备读取地址，只查询信息，不会出纸。</p><h3>无法从设备读取地址？</h3><p>解压 V6 下载包，将「自动识别.exe」和网页保存在同一文件夹。双击「自动识别.exe」，它会从 Windows 的已配对设备中查找唯一匹配的口袋打印机并打开此网页。看到「Windows 已识别」后，点击「连接打印机」。</p><p>地址在连接成功后才会保存在此浏览器中。以后可直接打开原网页，浏览器可能仍要求选择设备。断开连接后可以点击设置图标，取消记住地址或清除记录。</p>
+<h3>首次连接</h3><p>先在 Windows 中配对，断开手机和其他打印工具的连接。用桌面版 Chrome 或 Edge 打开本页，点击「连接打印机」，在弹窗中选择自己的米家口袋打印机。此时只查询信息，不会出纸。</p>
+<h3>无法从设备读取地址？</h3><p>点击连接按钮旁的设置图标，展开「备用方法」，查询并填写完整的 12 位蓝牙地址。连接成功后可以记住地址。断开后可在设置中清除记录。</p>
+<p>也可以使用 <a href="https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest" target="_blank" rel="noopener noreferrer">Windows 离线版</a>。解压后运行「自动识别.exe」，它会读取配对记录并打开同目录的网页。离线版和在线版分别记住地址。</p>
 <h3>调整照片</h3><p>拖入照片、从剪贴板粘贴，或点击选择。横图会自动转向。「完整」保留整张照片，「铺满」居中裁切，「留边」预留白框。拖动画面或用方向键调整位置，滚轮可缩放。重要内容请放在虚线内。</p>
 <h3>颜色和出纸</h3><p>ZINK 增强会适度提亮暗部和暖色，默认关闭。确认前可查看实际发送的图像。打印时请保持本页打开，勿重复提交。如连接中断，可用任务号查询结果。</p>
 <p class="muted">非小米官方软件。适用于 Windows 和米家口袋照片打印机 1S。关闭页面即可退出。照片只在浏览器内处理。</p></dialog>
 <dialog id="pair">
 <div class="row"><h2>蓝牙地址设置</h2><button data-close aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
-<p>留空即可自动读取地址。请在浏览器弹窗中选择对应的米家口袋打印机。</p><p>若无法读取，请双击 V6 压缩包解压后的「自动识别.exe」，从 Windows 的配对记录中获取地址。</p>
+<p>留空可自动读取地址。若读取失败，请按下方「备用方法」查询完整地址，再选择对应的米家口袋打印机。</p>
 <form id="pairForm">
 <label for="address">打印机蓝牙地址（选填）</label>
 <input id="address" placeholder="自动识别" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">

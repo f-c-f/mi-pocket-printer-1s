@@ -1,5 +1,7 @@
 # 口袋冲印室 · 米家口袋照片打印机 1S
 
+**[直接打开网页版](https://f-c-f.github.io/mi-pocket-printer-1s/)** · 建议使用 Windows 桌面版 Chrome 或 Edge。
+
 在 Windows 电脑上选照片、调整构图，通过经典蓝牙打印到米家口袋照片打印机 1S。面向国行 1S，非小米官方软件。V6 在本机浏览器里处理照片，不需要启动 Python 或本地服务器。
 
 [下载 Windows 版](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest/download/Mi1S-Windows-v6.zip) · [只下载离线网页](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest/download/Mi1S-Direct-v6.html) · [Python 工具包](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest/download/Mi1S-Python.zip) · [发布说明](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest)
@@ -9,7 +11,7 @@
 ## 第一张照片
 
 1. 在 Windows 的蓝牙设置里配对打印机。让设备开机并等待连接，暂时断开手机和其他打印工具。
-2. 完整解压 Windows 版，用新版桌面 Chrome 或 Edge 打开 `Mi1S-Direct-v6.html`。只下载网页也能先试。
+2. 用新版桌面 Chrome 或 Edge 打开[口袋冲印室](https://f-c-f.github.io/mi-pocket-printer-1s/)。如果希望离线使用，可以下载 `Mi1S-Direct-v6.html` 在本机打开。
 3. 点击「连接打印机」，在浏览器弹窗里选择自己的米家口袋打印机。读到电量和空闲状态后再继续。连接和状态查询不会出纸。
 4. 拖入、粘贴或选择照片。横图会自动旋转。选「完整」保留全部内容，选「铺满」裁切到相纸比例，选「留边」加白框。重要内容尽量放在安全线内。
 5. 点击「打印 1 张」检查最终图像，点击「确认打印 1 张」才会提交。保持网页打开，等待出纸。若中途断线，先检查实际出纸或用「任务查询」核对原任务，避免重复打印。
@@ -20,12 +22,12 @@
 
 网页会先尝试向你选中的打印机读取蓝牙地址。部分固件可能不响应这次查询。
 
-- 可以双击 Windows 版内的 `自动识别.exe`。它通过系统蓝牙接口查找唯一匹配的已配对设备，打开同目录的原版网页后退出。看到「Windows 已识别」后再点击「连接打印机」。此程序没有数字签名，[源码在这里](web/AutoConnect.cs)。
-- 也可以点连接按钮旁的设置图标，展开「备用方法」查看只读查询命令。填写打印机完整的 12 位蓝牙地址，设备名末尾的四位不够。
+- 在线版可以点「查找并填写蓝牙地址」，按提示查到打印机完整的 12 位蓝牙地址后粘贴。设备名末尾的四位不够。也可以从连接按钮旁的设置图标进入。
+- 如果希望从 Windows 配对记录自动识别地址，可以完整解压 Windows 版，双击 `自动识别.exe`。它查找唯一匹配的已配对设备，打开同目录的离线网页后退出。看到「Windows 已识别」后再点击「连接打印机」。此程序没有数字签名，[源码在这里](web/AutoConnect.cs)。
 - 如果识别到多台打印机，工具会停止自动选择。浏览器仍需由你选中正确设备。自动识别依据蓝牙名称，不能确认具体硬件型号，请只选择 1S。
 - 如果浏览器里没有相应的蓝牙串口，先确认已在 Windows 配对并关闭其他占用连接的程序。仍无法连接时，可试下方的 Python 工具。
 
-V6 默认在成功连接后记住地址，并记录最近一次打印任务号。断开后可在设置里关闭记忆或清除记录。Windows 辅助程序通过本地文件网址的片段传递地址，网页加载后会将该片段移除。请避免分享含设备地址的链接或截图。
+V6 默认在成功连接后记住地址，并记录最近一次打印任务号。在线版和离线版的记录相互独立，首次使用网页版需重新授权。断开后可在设置里关闭记忆或清除记录。网站只提供静态页面，照片在浏览器内处理，通过本机蓝牙发送。Windows 辅助程序通过本地文件网址的片段传递地址，在线版不接受这种参数。请避免分享含设备地址的链接或截图。
 
 ## 换纸和校准
 
@@ -59,6 +61,8 @@ npm run build
 ```
 
 输出为 `web/Mi1S-Direct-v6.html`。Windows 上可运行 `npm run build:windows` 同时生成配套辅助程序，它使用系统 .NET Framework 的 C# 编译器。再用 `python package_release.py` 生成 `dist` 下的下载文件和 SHA-256 校验值。
+
+GitHub Pages 从 `main` 分支的 `/docs` 目录发布。修改网页源码后，运行 `npm run build:pages` 并一起提交生成的 `docs/index.html`。在 PowerShell 中设置 `$env:PRINTER_URL="https://f-c-f.github.io/mi-pocket-printer-1s/"` 可对线上版本运行同一套模拟测试。
 
 运行 `npm test` 使用本机 Chrome 和模拟串口。PowerShell 中可设置 `$env:BROWSER="msedge"` 换用 Edge。随后运行 `python tests/compare.py` 验证测试图及两端的发送数据，需要 Pillow。运行 `python tests/test_discovery.py` 检查设备名称匹配。以上测试不会连接真实打印机。
 

@@ -3,9 +3,10 @@ const { pathToFileURL } = require("node:url");
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
-const target = pathToFileURL(
-  process.env.PRINTER_HTML || path.join(__dirname, "../web/Mi1S-Direct-v6.html"),
-).href;
+const target =
+  process.env.PRINTER_URL ||
+  pathToFileURL(process.env.PRINTER_HTML || path.join(__dirname, "../web/Mi1S-Direct-v6.html")).href;
+const hosted = new URL(target).protocol === "https:";
 const artifacts = path.join(__dirname, "../dist/test");
 fs.mkdirSync(artifacts, { recursive: true });
 (async () => {
@@ -23,20 +24,24 @@ fs.mkdirSync(artifacts, { recursive: true });
     console.log("err", e.message);
   });
   page.on("request", (r) => {
+    if (hosted && r.isNavigationRequest() && r.url().split("#")[0] === target) return;
     if (/^https?:/.test(r.url())) fail.push(r.url());
   });
   const snap = (n) => page.screenshot({ path: path.join(artifacts, n + ".png"), fullPage: true });
   page.setDefaultTimeout(5500);
   try {
-    await page.goto(target);
+    const response = await page.goto(target, { timeout: 30000 });
+    if (hosted) assert.equal(response.status(), 200);
     const native = await page.evaluate(() => ({
       secure: window.isSecureContext,
       serial: !!navigator.serial,
+      allowed: document.featurePolicy?.allowsFeature("serial") ?? true,
       link: document.querySelector("#check").innerText,
       network: performance.getEntriesByType("resource").length,
     }));
-    console.log("file mode", native);
-    assert(native.secure && native.serial);
+    console.log(hosted ? "HTTPS" : "file", native);
+    assert(native.secure && native.serial && native.allowed);
+    assert.equal(native.network, 0);
     await snap("empty");
     await page.click("#howCard");
     await snap("card");
@@ -203,12 +208,22 @@ fs.mkdirSync(artifacts, { recursive: true });
       await page.click("#check");
       await page.waitForSelector("#linkHint:visible", { timeout: 8500 });
       if (mode === "invalid") await snap("auto-failed");
-      if (["invalid", "absent", "refused", "multiple", "noReply"].includes(mode))
-        assert.match(await page.textContent("#linkHint"), /自动识别.exe/);
+      const canEnterAddress = ["invalid", "absent", "refused", "multiple", "noReply"].includes(mode);
+      assert.equal(await page.isVisible("#enterAddress"), canEnterAddress);
       const sent = mode === "cancel" ? 0 : mode === "invalidStatus" ? 2 : 1;
       assert.equal(await tx(), sent);
       assert.equal(await memory(), null);
       assert.deepEqual(await page.evaluate(() => [opens, closes]), [sent, sent]);
+      if (mode === "refused") {
+        await page.click("#enterAddress");
+        assert.equal(await page.isVisible("#where[open] #command"), true);
+        await page.fill("#address", "020000001234");
+        await page.evaluate(() => (window.mode = "ok"));
+        await page.click("#pairGo");
+        await wait("#charge", "87%");
+        assert.equal(await tx(), 2);
+        assert.equal(await memory(), "02:00:00:00:12:34");
+      }
     }
     const winUrl = target + "#mi1s=020000001234";
     console.log(
@@ -216,15 +231,21 @@ fs.mkdirSync(artifacts, { recursive: true });
     );
     await page.goto("about:blank");
     await page.goto(winUrl);
-    assert.equal(new URL(page.url()).hash, "");
     assert.equal(await tx(), 0);
     assert.equal(await memory(), null);
-    assert.equal(await page.textContent("#when"), "Windows 已识别");
-    await snap("win-ready");
+    if (hosted) {
+      // A link to the public site must never supply the printer's address.
+      assert.equal(await page.inputValue("#address"), "");
+      assert.equal(await page.textContent("#when"), "自动识别地址");
+    } else {
+      assert.equal(new URL(page.url()).hash, "");
+      assert.equal(await page.textContent("#when"), "Windows 已识别");
+      await snap("win-ready");
+    }
     await page.click("#check");
     await wait("#charge", "87%");
-    assert.equal(await tx(), 1);
-    assert.deepEqual(await page.evaluate(() => [opens, chooser, queries.length]), [1, 1, 0]);
+    assert.equal(await tx(), hosted ? 2 : 1);
+    assert.deepEqual(await page.evaluate(() => [opens, chooser, queries.length]), hosted ? [2, 1, 1] : [1, 1, 0]);
     assert.equal(await memory(), "02:00:00:00:12:34");
     await page.click("#leave");
     await page.reload();
@@ -232,11 +253,11 @@ fs.mkdirSync(artifacts, { recursive: true });
     await wait("#charge", "87%");
     assert.equal(await tx(), 1);
     console.log(
-      "PASS: read-only address query, clean reopen, Windows launcher, no address in URL after load, remember, no-cache, cancellation and incomplete replies.",
+      "PASS: read-only address query, manual fallback, local-only launcher, remember, no-cache, cancellation and incomplete replies.",
     );
     assert.deepEqual(fail, []);
     console.log(
-      "PASS: real file origin, no external requests. Mocked Web Serial: 0x01 and 0x64 replies, confirmation, card status, 7109, query matching, disconnect mid-upload, no resubmit, clear & reconnect, distinct name suffix, optional storage.",
+      "PASS: no external requests. Mocked Web Serial: 0x01 and 0x64 replies, confirmation, card status, 7109, query matching, disconnect mid-upload, no resubmit, clear & reconnect, distinct name suffix, optional storage.",
     );
   } catch (e) {
     console.log(

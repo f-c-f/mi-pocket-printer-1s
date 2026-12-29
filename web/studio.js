@@ -302,6 +302,7 @@ if (!currentAddress && $("remember").checked) {
 let readingAddress = false;
 state.number = Number(stored("job")) || null;
 const supported = isWebSerialSupported() && window.isSecureContext;
+const addressHelp = "未能自动读取蓝牙地址。请确认打印机已配对且未被占用，或填写一次完整地址。";
 const cardNotice = "正在识别橙色校准卡，退卡后会继续打印。请勿拉卡。";
 const errors = {
   5002: "设备不接受当前打印参数。",
@@ -347,7 +348,7 @@ function explain(e) {
   if (e instanceof UserIssue) return e.message;
   if (e?.name === "NotFoundError") return "未选择设备。请在 Windows 中确认已配对，选择打印机的蓝牙串口。";
   if (e?.name === "SecurityError" || e?.name === "NotAllowedError")
-    return "浏览器未允许串口访问，请在 Chrome 或 Edge 中打开文件并允许连接。";
+    return "浏览器未允许串口访问，请在桌面版 Chrome 或 Edge 中打开本页并允许连接。";
   return (
     {
       timeout:
@@ -466,6 +467,7 @@ function renderState() {
     ? "请用 Windows 桌面版 Chrome 或 Edge 打开，当前浏览器不支持蓝牙串口。"
     : linkHint || (d?.error && errors[Math.abs(d.error)]) || "";
   $("linkHint").hidden = !$("linkHint").textContent;
+  $("enterAddress").hidden = linkHint !== addressHelp || locked || ok;
   $("print").disabled = locked || loading || !photo || !supported;
   $("print").lastElementChild.textContent =
     busy === "print" ? "正在打印…" : preparing ? "生成预览…" : photo && !ok ? "连接后打印" : "打印 1 张";
@@ -503,9 +505,9 @@ function openSetup() {
   if (state.busy || connected()) return;
   $("address").value = currentAddress;
   $("pairHint").textContent = "";
-  $("where").open = false;
+  $("where").open = linkHint === addressHelp;
   $("pair").showModal();
-  $("pairGo").focus();
+  $($("where").open ? "address" : "pairGo").focus();
 }
 $("copy").onclick = async () => {
   const code = $("command");
@@ -607,9 +609,7 @@ async function connect(mac, choose) {
         mac = await discoverAddress(port);
       } catch (e) {
         if (e?.code === "transport" || e?.code === "closed") throw e;
-        throw new UserIssue(
-          "未能从打印机读取地址。请在已配对的电脑上解压 V6，双击「自动识别.exe」从 Windows 获取地址，再选择打印机。",
-        );
+        throw new UserIssue(addressHelp);
       } finally {
         readingAddress = false;
         renderState();
@@ -669,6 +669,7 @@ async function check() {
 }
 $("check").onclick = check;
 $("config").onclick = openSetup;
+$("enterAddress").onclick = openSetup;
 $("leave").onclick = disconnect;
 
 async function printable() {

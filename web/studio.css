@@ -1003,6 +1003,16 @@ summary {
   font-weight: 600;
   cursor: pointer;
 }
+#enterAddress,
+dialog a {
+  color: #ad3815;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#enterAddress {
+  margin: 6px 3px 0;
+  font-size: 13px;
+}
 #copy {
   display: block;
   margin: 10px 0 0;
