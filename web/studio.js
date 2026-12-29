@@ -1,0 +1,828 @@
+import { PrinterClient } from "./printer/protocol";
+import { WebSerialTransport, requestBluetoothPort, isWebSerialSupported } from "./printer/webserial";
+import { legacyWireFormat, plainWireFormat } from "./printer/bluetooth";
+import { BLUETOOTH } from "./printer/config";
+
+const $ = (id) => document.getElementById(id);
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const controls = ["zoom", "sun", "drop", "warm"];
+const defaults = () => ({ fit: "fit", tone: 0, zoom: 100, sun: 0, drop: 0, warm: 0, rot: 0, x: 0, y: 0 });
+let edit = defaults(),
+  photo = null,
+  name = "",
+  sequence = 0,
+  drag = null,
+  frame = 0;
+let state = { busy: "", message: "", error: "", number: null, device: null };
+let preparing = false,
+  proof = null,
+  toast,
+  loading = false,
+  client = null,
+  rememberedPort = null,
+  currentAddress = "";
+let queryResult = "",
+  linkHint = "",
+  didSubmit = false,
+  sawCard = false,
+  lastJob = null,
+  calibration = false;
+
+function say(text) {
+  clearTimeout(toast);
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  toast = setTimeout(() => ($("toast").hidden = true), 4400);
+}
+
+function sync() {
+  for (const key of controls) {
+    const input = $(key),
+      value = edit[key];
+    input.value = value;
+    $(key + "Out").textContent = key === "zoom" ? value + "%" : (value > 0 ? "+" : "") + value;
+    input.style.setProperty("--pos", ((value - input.min) / (input.max - input.min)) * 100 + "%");
+  }
+  for (const key of ["fit", "tone"]) {
+    for (const btn of $(key).children)
+      btn.setAttribute("aria-pressed", String(edit[key]) === btn.dataset[key] ? "true" : "false");
+  }
+  $("empty").hidden = !!photo;
+  canvas.hidden = !photo;
+  $("guide").hidden = !photo || !$("safe").checked;
+  $("change").lastElementChild.textContent = photo ? "更换照片" : "选择照片";
+  $("save").disabled = $("rotate").disabled = !photo || loading;
+  renderState();
+  schedule();
+}
+function reset() {
+  edit = defaults();
+  if (photo && photo.width > photo.height) edit.rot = 1;
+  sync();
+}
+function getLayout(w, h) {
+  const [iw, ih] = edit.rot % 2 ? [photo.height, photo.width] : [photo.width, photo.height];
+  const edge = edit.fit === "frame" ? w * 0.055 : 0;
+  const W = w - 2 * edge,
+    H = h - 2 * edge;
+  const scale = ((edit.fit === "fit" ? Math.min : Math.max)(W / iw, H / ih) * edit.zoom) / 100;
+  const dx = Math.abs(iw * scale - W) / 2,
+    dy = Math.abs(ih * scale - H) / 2;
+  return { zoom: scale, edge, dx, dy };
+}
+function adjust(c, w, h) {
+  if (!edit.tone && !edit.sun && !edit.drop && !edit.warm) return;
+  const pixels = c.getImageData(0, 0, w, h),
+    a = pixels.data;
+  const sat = 1 + edit.drop / 100,
+    bright = edit.sun * 1.45,
+    temp = edit.warm * 0.82,
+    tone = edit.tone;
+  const curve = new Float32Array(256);
+  for (let i = 0; i < 256; i++) curve[i] = tone * 18 * Math.sqrt(i / 255) * (1 - i / 255) ** 2 * 2.2;
+  for (let i = 0; i < a.length; i += 4) {
+    if (!a[i + 3]) continue;
+    const r = a[i],
+      g = a[i + 1],
+      b = a[i + 2],
+      y = (54 * r + 183 * g + 19 * b) >> 8;
+    const light = y + bright + curve[y];
+    a[i] = light + (r - y) * sat + temp + tone * 0.05 * Math.max(0, r - g);
+    a[i + 1] = light + (g - y) * sat + temp * 0.09;
+    a[i + 2] = light + (b - y) * sat - temp;
+  }
+  c.putImageData(pixels, 0, 0);
+}
+function draw(c) {
+  if (!photo) return;
+  const w = c.canvas.width,
+    h = c.canvas.height;
+  const { zoom, edge, dx, dy } = getLayout(w, h);
+  c.clearRect(0, 0, w, h);
+  c.save();
+  c.beginPath();
+  c.rect(edge, edge, w - 2 * edge, h - 2 * edge);
+  c.clip();
+  c.translate(w / 2 + dx * edit.x, h / 2 + dy * edit.y);
+  c.rotate((edit.rot * Math.PI) / 2);
+  c.imageSmoothingQuality = "high";
+  c.drawImage(
+    photo,
+    (-photo.width * zoom) / 2,
+    (-photo.height * zoom) / 2,
+    photo.width * zoom,
+    photo.height * zoom,
+  );
+  c.restore();
+  adjust(c, w, h);
+  c.save();
+  c.globalCompositeOperation = "destination-over";
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, w, h);
+  c.restore();
+}
+canvas.width = 520;
+canvas.height = 780;
+function schedule() {
+  if (frame || !photo) return;
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    draw(ctx);
+  });
+}
+function sourceBlob() {
+  const result = document.createElement("canvas");
+  result.width = 1040;
+  result.height = 1560;
+  draw(result.getContext("2d", { willReadFrequently: true }));
+  return new Promise((ok, fail) =>
+    result.toBlob((b) => (b ? ok(b) : fail(Error("照片处理失败"))), "image/png"),
+  );
+}
+
+async function openPhoto(file) {
+  if (!file || preparing || document.querySelector("dialog[open]") || state.busy === "print") return;
+  if (file.size > 64 * 1024 * 1024) return say("请选用 64 MB 以内的照片。");
+  const active = ++sequence;
+  loading = true;
+  renderState();
+  let img;
+  try {
+    img = await createImageBitmap(file, { imageOrientation: "from-image" });
+    if (active !== sequence) {
+      img.close();
+      return;
+    }
+    if (!img.width || !img.height || img.width * img.height > 100000000) throw Error();
+    if (photo) photo.close();
+    photo = img;
+    if (!state.busy) {
+      state.error = "";
+      state.message = "";
+      sawCard = false;
+      calibration = false;
+    }
+    name = (file.name || "照片").replace(/\.[^.]+$/, "");
+    $("sheet").title = "拖动画面调整位置 · 滚轮缩放";
+    reset();
+  } catch {
+    if (img && img !== photo) img.close();
+    say("无法打开照片，请选择有效的 JPG、PNG 或 WebP 文件。");
+  } finally {
+    if (active === sequence) {
+      loading = false;
+      sync();
+    }
+  }
+}
+$("empty").onclick = $("change").onclick = () => $("file").click();
+$("file").onchange = (e) => {
+  openPhoto(e.target.files[0]);
+  e.target.value = "";
+};
+window.ondragover = (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.types.includes("Files")) $("stage").classList.add("dragging");
+};
+window.ondragleave = (e) => {
+  if (!e.relatedTarget) $("stage").classList.remove("dragging");
+};
+window.ondrop = (e) => {
+  e.preventDefault();
+  $("stage").classList.remove("dragging");
+  openPhoto(e.dataTransfer.files[0]);
+};
+window.onpaste = (e) => {
+  if (e.clipboardData.files.length) openPhoto(e.clipboardData.files[0]);
+};
+for (const key of controls)
+  $(key).oninput = (e) => {
+    edit[key] = +e.target.value;
+    sync();
+  };
+for (const key of ["fit", "tone"])
+  $(key).onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (key === "tone") edit.tone = +b.dataset.tone;
+    else {
+      edit.fit = b.dataset.fit;
+      edit.x = edit.y = 0;
+      edit.zoom = 100;
+    }
+    sync();
+  };
+$("rotate").onclick = () => {
+  edit.rot = (edit.rot + 1) % 4;
+  edit.x = edit.y = 0;
+  sync();
+};
+$("reset").onclick = reset;
+$("safe").onchange = sync;
+const clamp = (v) => Math.min(1, Math.max(-1, v));
+canvas.onpointerdown = (e) => {
+  if (!photo || e.button !== 0) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag = { x: edit.x, y: edit.y, ox: e.clientX, oy: e.clientY, id: e.pointerId };
+};
+canvas.onpointermove = (e) => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const { dx, dy } = getLayout(canvas.clientWidth, canvas.clientHeight);
+  edit.x = dx > 0.5 ? clamp(drag.x + (e.clientX - drag.ox) / dx) : 0;
+  edit.y = dy > 0.5 ? clamp(drag.y + (e.clientY - drag.oy) / dy) : 0;
+  schedule();
+};
+canvas.onlostpointercapture = () => (drag = null);
+canvas.onwheel = (e) => {
+  if (!photo) return;
+  e.preventDefault();
+  edit.zoom = Math.min(300, Math.max(100, edit.zoom - Math.sign(e.deltaY) * 5));
+  sync();
+};
+canvas.onkeydown = (e) => {
+  const pos = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!pos) return;
+  e.preventDefault();
+  edit.x = clamp(edit.x + pos[0] * 0.06);
+  edit.y = clamp(edit.y + pos[1] * 0.06);
+  schedule();
+};
+$("save").onclick = async () => {
+  try {
+    const blob = await sourceBlob(),
+      link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name + "-1S.png";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 15000);
+  } catch (e) {
+    say(e.message);
+  }
+};
+
+const key = "Mi1S.Direct.v6.";
+function stored(k) {
+  try {
+    return localStorage.getItem(key + k) || "";
+  } catch {
+    return "";
+  }
+}
+function storeLocal(k, v) {
+  try {
+    if (v) localStorage.setItem(key + k, String(v));
+    else localStorage.removeItem(key + k);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function address(raw) {
+  if (typeof raw !== "string") return "";
+  const flat = raw
+    .trim()
+    .toUpperCase()
+    .replace(/[\s:.-]/g, "");
+  return /^[0-9A-F]{12}$/.test(flat) && !/^(0{12}|F{12})$/.test(flat) ? flat.match(/../g).join(":") : "";
+}
+function fromWindows() {
+  if (location.protocol !== "file:" || !location.hash.startsWith("#mi1s=")) return "";
+  const raw = location.hash.slice(6);
+  history.replaceState(null, "", location.href.split("#")[0]);
+  return /^[0-9a-f]{12}$/i.test(raw) ? address(raw) : "";
+}
+$("remember").checked = stored("remember") !== "off";
+currentAddress = fromWindows();
+let addressSource = currentAddress ? "Windows 已识别" : "";
+if (!currentAddress && $("remember").checked) {
+  currentAddress = address(stored("address"));
+  if (currentAddress) addressSource = "已记住地址";
+}
+let readingAddress = false;
+state.number = Number(stored("job")) || null;
+const supported = isWebSerialSupported() && window.isSecureContext;
+const cardNotice = "正在识别橙色校准卡，退卡后会继续打印。请勿拉卡。";
+const errors = {
+  5002: "设备不接受当前打印参数。",
+  6003: "设备无法解码照片。",
+  7001: "请关好打印机上盖。",
+  7002: "打印头过热，请等待冷却。",
+  7101: "没有相纸，请检查纸仓。",
+  7102: "请使用配套的 2 × 3 英寸相纸。",
+  7103: "进纸失败，请检查装纸方向。",
+  7104: "打印机报告卡纸。",
+  7109: "设备提示缺少校准卡。请将配套橙色卡放在相纸最底部，条码朝下。",
+  7308: "请等待打印机冷却。",
+  7310: "电量过低，请充电。",
+  7311: "请给打印机充电。",
+  8001: "设备找不到该任务。",
+  8002: "打印队列已满。",
+  8004: "照片文件太大。",
+  8006: "电量不足，请充电。",
+  8201: "请核对打印机的完整蓝牙地址，断开后重新连接。",
+};
+const states = {
+  idle: "空闲",
+  processing: "正在处理",
+  pending: "等待相纸",
+  printing: "正在打印",
+  downloading: "接收照片",
+  smart_sheet: "正在校准",
+  calibrating: "正在校准",
+  pre_heat: "正在预热",
+  load_paper: "正在进纸",
+  decoding: "解析照片",
+  canceled: "已取消",
+  cancelled: "已取消",
+  aborted: "已中止",
+  finished: "已完成",
+  error: "出错",
+};
+function explain(e) {
+  const detail = e?.detail;
+  const err = detail?.error?.code ?? detail?.error ?? detail?.params?.code ?? detail?.code;
+  if (typeof err === "number" && err)
+    return (errors[Math.abs(err)] || "打印机报告错误。") + "（" + err + "）";
+  if (e instanceof UserIssue) return e.message;
+  if (e?.name === "NotFoundError") return "未选择设备。请在 Windows 中确认已配对，选择打印机的蓝牙串口。";
+  if (e?.name === "SecurityError" || e?.name === "NotAllowedError")
+    return "浏览器未允许串口访问，请在 Chrome 或 Edge 中打开文件并允许连接。";
+  return (
+    {
+      timeout:
+        "打印机没有回复。请断开手机和其他打印程序，确认蓝灯闪烁，再核对完整蓝牙地址并选择对应的打印机。",
+      closed: "蓝牙连接中断。",
+      "not-ready": "打印机尚未空闲，暂未提交照片。",
+      "job-failed": "打印机没有确认任务完成。",
+      "unexpected-reply": "回复格式不匹配，请核对设备和蓝牙地址。",
+      transport: "无法打开蓝牙串口。请关闭占用打印机的其他程序并检查配对。",
+      busy: "已有任务进行中。",
+      "bad-image": "无法生成可打印的 JPEG。",
+    }[e?.code] || "未能完成操作，请检查蓝牙连接和设备状态。"
+  );
+}
+class UserIssue extends Error {}
+const connected = () => !!client && !client.closed;
+function isCard(row) {
+  return [row?.job_state, row?.category, row?.sub_category, row?.stage].some(
+    (v) => typeof v === "string" && /^(smart[_ -]?sheet|calibrating|calibration)$/.test(v.toLowerCase()),
+  );
+}
+function deviceStatus(s) {
+  if (!s || typeof s.category !== "string" || !Number.isInteger(s.error))
+    throw new UserIssue("未取得有效状态，请核对打印机。");
+  const power = s.battery_pct ?? s["battery-level"];
+  const battery = Number.isFinite(power) && power >= 0 && power <= 100 ? power : null;
+  state.device = {
+    battery,
+    status: s.category,
+    error: s.error,
+    card: isCard(s),
+    time: new Date().toLocaleTimeString("zh-CN", { hour12: false }),
+  };
+  renderState();
+}
+
+// The 1S may report smart_sheet as the device sub-category instead of a job state.
+class PocketPrinter extends PrinterClient {
+  nextStatus = 0;
+  async getJobInfo(jobId) {
+    const row = await super.getJobInfo(jobId);
+    if (!this.printing || !row) return row;
+    lastJob = row;
+    calibration = isCard(row);
+    if (
+      !calibration &&
+      ["downloading", "processing", "printing", "pending"].includes(row.job_state) &&
+      Date.now() >= this.nextStatus
+    ) {
+      this.nextStatus = Date.now() + 3500;
+      try {
+        const report = await this.getStatus();
+        if (report.job_id == null || report.job_id === jobId) {
+          deviceStatus(report);
+          calibration = isCard(report);
+          if (report.error)
+            throw new UserIssue(
+              (errors[Math.abs(report.error)] || "设备报错。") + "（" + report.error + "）",
+            );
+        }
+      } catch (e) {
+        if (e?.code !== "timeout" || this.closed) throw e;
+      }
+    }
+    if (calibration) sawCard = true;
+    return row;
+  }
+}
+function renderState() {
+  const busy = state.busy,
+    ok = connected(),
+    d = state.device,
+    locked = !!busy || preparing;
+  const blocked = ok && d && (d.error !== 0 || d.status !== "idle");
+  const cfg = !!currentAddress;
+  $("light").textContent =
+    busy === "connect"
+      ? "连接中"
+      : busy === "print"
+        ? "任务进行中"
+        : busy === "disconnect"
+          ? "断开中"
+          : !supported
+            ? "不支持串口"
+            : ok
+              ? blocked
+                ? "请检查设备"
+                : "已连接"
+              : "未连接";
+  $("dot").dataset.kind = busy ? "wait" : blocked || !supported || linkHint ? "error" : ok ? "ok" : "";
+  $("charge").textContent = d?.battery != null ? d.battery + "%" : "— %";
+  $("level").style.width = (d?.battery || 0) + "%";
+  $("state").textContent = d
+    ? d.error
+      ? "错误码 " + d.error
+      : d.card
+        ? "正在校准"
+        : "状态 · " + (states[d.status] || d.status)
+    : "蓝牙 · 1S 国行";
+  $("when").textContent = d ? "读取于 " + d.time : cfg ? addressSource : "自动识别地址";
+  $("check").lastElementChild.textContent = readingAddress
+    ? "正在识别地址…"
+    : busy === "connect"
+      ? "正在连接…"
+      : busy === "check"
+        ? "读取中…"
+        : ok
+          ? "刷新状态"
+          : "连接打印机";
+  $("check").disabled = locked || !supported;
+  $("config").disabled = locked || !supported;
+  $("config").hidden = ok;
+  $("leave").hidden = !ok;
+  $("leave").disabled = locked;
+  $("linkHint").textContent = !supported
+    ? "请用 Windows 桌面版 Chrome 或 Edge 打开，当前浏览器不支持蓝牙串口。"
+    : linkHint || (d?.error && errors[Math.abs(d.error)]) || "";
+  $("linkHint").hidden = !$("linkHint").textContent;
+  $("print").disabled = locked || loading || !photo || !supported;
+  $("print").lastElementChild.textContent =
+    busy === "print" ? "正在打印…" : preparing ? "生成预览…" : photo && !ok ? "连接后打印" : "打印 1 张";
+  $("change").disabled = $("empty").disabled = busy === "print" || loading || preparing;
+  $("query").disabled = locked || !ok;
+  $("confirm").disabled = locked || !ok || !proof;
+  $("notice").classList.toggle("error", !!state.error);
+  $("notice").dataset.card = String(calibration);
+  $("notice").textContent =
+    state.error ||
+    state.message ||
+    (photo
+      ? ok
+        ? "确认前可查看最终效果 · 打印前自动检查设备"
+        : "请连接打印机，再确认打印"
+      : "选择照片后即可预览并确认打印");
+  $("meter").parentElement.hidden = busy !== "print" || !state.percent;
+  $("meter").style.width = (state.percent || 0) + "%";
+  $("recent").textContent = state.number
+    ? "最近的任务号为 " + state.number + "。"
+    : "可输入设备返回的任务号。";
+  $("result").textContent =
+    busy === "job"
+      ? "正在查询…"
+      : !ok
+        ? "请先连接打印机。"
+        : queryResult || "仅查询已有任务，不会重复打印。";
+}
+function begin(operation) {
+  state.busy = operation;
+  linkHint = "";
+  renderState();
+}
+function openSetup() {
+  if (state.busy || connected()) return;
+  $("address").value = currentAddress;
+  $("pairHint").textContent = "";
+  $("where").open = false;
+  $("pair").showModal();
+  $("pairGo").focus();
+}
+$("copy").onclick = async () => {
+  const code = $("command");
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    $("copy").textContent = "已复制，粘贴到 PowerShell";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    $("copy").textContent = "请按 Ctrl+C 复制选中的命令";
+  }
+};
+$("forget").onclick = () => {
+  currentAddress = "";
+  addressSource = "";
+  storeLocal("address", "");
+  storeLocal("job", "");
+  state.number = null;
+  queryResult = "";
+  linkHint = "";
+  $("address").value = "";
+  $("pairHint").textContent = "已清除网页记住的地址和任务号。";
+  const port = rememberedPort;
+  rememberedPort = null;
+  if (port?.forget) port.forget().catch(() => {});
+  renderState();
+};
+$("remember").onchange = () => {
+  const remember = $("remember").checked;
+  storeLocal("remember", remember ? "" : "off");
+  if (!remember) storeLocal("address", "");
+};
+$("pairForm").onsubmit = (e) => {
+  e.preventDefault();
+  const raw = $("address").value.trim(),
+    mac = address(raw);
+  if (raw && !mac) {
+    $("pairHint").textContent = "留空可自动识别，或填写完整的 12 位十六进制地址。";
+    $("address").focus();
+    return;
+  }
+  $("pair").close();
+  connect(mac, true);
+};
+function onDisconnect(old) {
+  if (client !== old) return;
+  client = null;
+  state.device = null;
+  if ($("proof").open) $("proof").close();
+  if (state.busy !== "disconnect") linkHint = "蓝牙已断开，请检查打印机。";
+  renderState();
+}
+async function disconnect() {
+  if (state.busy) return;
+  begin("disconnect");
+  const previous = client;
+  try {
+    await previous?.close();
+  } finally {
+    onDisconnect(previous);
+    state.busy = "";
+    renderState();
+  }
+}
+async function discoverAddress(port) {
+  const transport = await WebSerialTransport.open(port, null);
+  const reader = new PrinterClient(transport, {
+    wire: plainWireFormat(),
+    settings: [],
+    firstId: 1,
+    timing: { rpcMs: 5200 },
+  });
+  try {
+    const info = await reader.getDeviceInfo();
+    const mac = address(info.mac);
+    if (!mac) throw new UserIssue("打印机没有返回有效的蓝牙地址。");
+    return mac;
+  } finally {
+    // Each RFCOMM connection keeps the mode of its first command.
+    await reader.close();
+  }
+}
+async function connect(mac, choose) {
+  if (state.busy || !supported || connected()) return;
+  begin("connect");
+  let candidate = null;
+  try {
+    const port = choose || !rememberedPort ? await requestBluetoothPort() : rememberedPort;
+    const id = port.getInfo().bluetoothServiceClassId;
+    if (id !== 0x1101 && String(id).toLowerCase() !== BLUETOOTH.sppServiceClassId)
+      throw new UserIssue("请选择打印机的蓝牙串口，不能使用普通 USB 串口。");
+    const discover = !mac;
+    if (discover) {
+      readingAddress = true;
+      renderState();
+      try {
+        mac = await discoverAddress(port);
+      } catch (e) {
+        if (e?.code === "transport" || e?.code === "closed") throw e;
+        throw new UserIssue(
+          "未能从打印机读取地址。请在已配对的电脑上解压 V6，双击「自动识别.exe」从 Windows 获取地址，再选择打印机。",
+        );
+      } finally {
+        readingAddress = false;
+        renderState();
+      }
+    }
+    const transport = discover
+      ? await WebSerialTransport.reopen(port, mac)
+      : await WebSerialTransport.open(port, mac);
+    candidate = new PocketPrinter(transport, {
+      wire: legacyWireFormat(mac),
+      firstId: 1,
+      settings: [],
+      timing: { rpcMs: 10000, jobInfoMs: 5000, maxPendingMs: 120000, jobTimeoutMs: 220000 },
+    });
+    const status = await candidate.getStatus();
+    if (candidate.closed) throw new UserIssue("蓝牙连接已断开。");
+    deviceStatus(status);
+    client = candidate;
+    if (discover) addressSource = "打印机已识别";
+    else if (currentAddress !== mac) addressSource = "已验证地址";
+    currentAddress = mac;
+    rememberedPort = port;
+    candidate.onClose = () => onDisconnect(candidate);
+    if ($("remember").checked && !storeLocal("address", mac)) say("连接成功，浏览器未允许记住地址。");
+    else if (discover || addressSource === "Windows 已识别") say("已自动获取蓝牙地址，打印机连接成功。");
+    if (!state.number || !state.error) {
+      state.error = "";
+      state.message = "";
+    }
+    queryResult = "";
+  } catch (e) {
+    if (candidate) await candidate.close().catch(() => {});
+    state.device = null;
+    client = null;
+    rememberedPort = null;
+    linkHint = explain(e);
+  } finally {
+    state.busy = "";
+    renderState();
+  }
+}
+async function check() {
+  if (state.busy) return;
+  if (!connected()) return connect(currentAddress, false);
+  begin("check");
+  try {
+    deviceStatus(await client.getStatus());
+  } catch (e) {
+    linkHint = explain(e);
+    await client?.close().catch(() => {});
+    client = null;
+    state.device = null;
+  } finally {
+    state.busy = "";
+    renderState();
+  }
+}
+$("check").onclick = check;
+$("config").onclick = openSetup;
+$("leave").onclick = disconnect;
+
+async function printable() {
+  const page = document.createElement("canvas");
+  page.width = 1040;
+  page.height = 1560;
+  draw(page.getContext("2d", { willReadFrequently: true }));
+  for (const quality of [
+    0.96, 0.94, 0.92, 0.9, 0.87, 0.84, 0.8, 0.75, 0.7, 0.64, 0.58, 0.5, 0.42, 0.34, 0.26, 0.2,
+  ]) {
+    const blob = await new Promise((resolve) => page.toBlob(resolve, "image/jpeg", quality));
+    if (blob?.type === "image/jpeg" && blob.size <= 500 * 1024) return blob;
+  }
+  throw new UserIssue("无法生成 500 KB 内的 JPEG，请更换照片。");
+}
+function clearProof() {
+  if (proof?.src) URL.revokeObjectURL(proof.src);
+  proof = null;
+  $("finalImage").removeAttribute("src");
+}
+$("proof").onclose = clearProof;
+$("print").onclick = async () => {
+  if (!photo || preparing || loading || state.busy || !supported) return;
+  if (!connected()) return check();
+  preparing = true;
+  renderState();
+  try {
+    const blob = await printable();
+    proof = { blob, src: URL.createObjectURL(blob), owner: client };
+    $("finalImage").src = proof.src;
+    await $("finalImage").decode();
+    if (!connected() || proof.owner !== client) throw new UserIssue("蓝牙已断开，请重新连接。");
+    $("proof").showModal();
+  } catch (e) {
+    clearProof();
+    say(explain(e));
+  } finally {
+    preparing = false;
+    renderState();
+  }
+};
+function progress(p) {
+  if (p.phase === "checking") state.message = "正在检查设备状态…";
+  if (p.phase === "creating") {
+    didSubmit = true;
+    state.number = null;
+    storeLocal("job", "");
+    state.message = "正在创建单张任务…";
+  }
+  if (p.phase === "sending") {
+    if (!state.number) {
+      state.number = p.jobId;
+      storeLocal("job", p.jobId);
+    }
+    state.percent = Math.floor((p.bytesSent * 100) / p.totalBytes);
+    state.message = "#" + p.jobId + " · 传输照片 " + state.percent + "%";
+  }
+  if (p.phase === "printing") {
+    const text = calibration
+      ? cardNotice
+      : p.jobState === "pending"
+        ? "等待相纸，请检查纸仓。"
+        : p.jobState === "finished"
+          ? "正在核对任务结果…"
+          : (states[p.jobState] || "等待打印机处理") + "…";
+    state.message = "#" + p.jobId + " · " + text;
+  }
+  renderState();
+}
+$("confirm").onclick = async () => {
+  if (!proof || state.busy || !connected() || proof.owner !== client) return;
+  const { blob, owner } = proof;
+  clearProof();
+  $("proof").close();
+  state.percent = 0;
+  state.error = "";
+  state.message = "准备打印…";
+  lastJob = null;
+  didSubmit = false;
+  sawCard = false;
+  calibration = false;
+  queryResult = "";
+  begin("print");
+  try {
+    const data = new Uint8Array(await blob.arrayBuffer());
+    const out = await owner.print(data, progress);
+    if (
+      !lastJob ||
+      lastJob.job_id !== out.jobId ||
+      (lastJob.prt_copies != null && lastJob.prt_copies !== 1)
+    ) {
+      throw new UserIssue("任务号或打印份数未确认。");
+    }
+    if (out.status && connected()) deviceStatus(out.status);
+    else state.device = null;
+    state.message = "任务 #" + out.jobId + " 已完成，请取走照片。" + (sawCard ? " 已收到校准状态。" : "");
+  } catch (e) {
+    if (e?.code === "not-ready" && e.detail?.category && Number.isInteger(e.detail.error))
+      deviceStatus(e.detail);
+    state.message = "";
+    state.error =
+      (state.number && didSubmit ? "任务 #" + state.number + " · " : "") +
+      explain(e) +
+      (didSubmit ? " 请核对出纸，勿重复提交。" : " 未提交照片。");
+  } finally {
+    calibration = false;
+    state.busy = "";
+    renderState();
+  }
+};
+$("howCard").onclick = () => $("cards").showModal();
+$("help").onclick = () => $("info").showModal();
+$("history").onclick = () => {
+  $("number").value = state.number || "";
+  queryResult = "";
+  $("tasks").showModal();
+  renderState();
+};
+$("lookup").onsubmit = async (e) => {
+  e.preventDefault();
+  if (!connected() || state.busy) return;
+  const id = Number($("number").value);
+  if (!Number.isInteger(id) || id < 1 || id > 4294967295) {
+    queryResult = "请输入有效的任务号。";
+    renderState();
+    return;
+  }
+  begin("job");
+  try {
+    const job = await client.getJobInfo(id);
+    if (!job || !job.job_state) throw new UserIssue("没有与该编号匹配的任务。");
+    queryResult =
+      "任务 #" +
+      id +
+      " · " +
+      (isCard(job) ? "正在校准" : states[job.job_state] || job.job_state) +
+      (Number.isInteger(job.prt_copies) ? " · 已印 " + job.prt_copies + " 张" : "");
+  } catch (e) {
+    queryResult = explain(e);
+  } finally {
+    state.busy = "";
+    renderState();
+  }
+};
+window.addEventListener("beforeunload", (e) => {
+  if (state.busy === "print") {
+    e.preventDefault();
+    e.returnValue = true;
+  }
+});
+window.addEventListener("pagehide", () => {
+  if (client) void client.close().catch(() => {});
+});
+document
+  .querySelectorAll("[data-close]")
+  .forEach((el) => (el.onclick = () => el.closest("dialog").close()));
+sync();

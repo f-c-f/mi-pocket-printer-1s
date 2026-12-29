@@ -1,0 +1,258 @@
+const { chromium } = require("playwright-core");
+const { pathToFileURL } = require("node:url");
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const target = pathToFileURL(
+  process.env.PRINTER_HTML || path.join(__dirname, "../web/Mi1S-Direct-v6.html"),
+).href;
+const artifacts = path.join(__dirname, "../dist/test");
+fs.mkdirSync(artifacts, { recursive: true });
+(async () => {
+  const b = await chromium.launch({ channel: process.env.BROWSER || "chrome", headless: true });
+  const page = await b.newPage({ viewport: { width: 1366, height: 768 } });
+  const fail = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") {
+      fail.push(m.text());
+      console.log(m.text().slice(0, 250));
+    }
+  });
+  page.on("pageerror", (e) => {
+    fail.push(e.message);
+    console.log("err", e.message);
+  });
+  page.on("request", (r) => {
+    if (/^https?:/.test(r.url())) fail.push(r.url());
+  });
+  const snap = (n) => page.screenshot({ path: path.join(artifacts, n + ".png"), fullPage: true });
+  page.setDefaultTimeout(5500);
+  try {
+    await page.goto(target);
+    const native = await page.evaluate(() => ({
+      secure: window.isSecureContext,
+      serial: !!navigator.serial,
+      link: document.querySelector("#check").innerText,
+      network: performance.getEntriesByType("resource").length,
+    }));
+    console.log("file mode", native);
+    assert(native.secure && native.serial);
+    await snap("empty");
+    await page.click("#howCard");
+    await snap("card");
+    await page.click("#cards [data-close]");
+    await page.click("#config");
+    await snap("setup");
+    await page.fill("#address", "1234");
+    await page.click("#pairGo");
+    assert.match(await page.textContent("#pairHint"), /12/);
+    await page.click("#pair [data-close]");
+    for (const [width, height] of [
+      [390, 844],
+      [320, 620],
+      [1280, 760],
+    ]) {
+      await page.setViewportSize({ width, height });
+      assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      if (width === 390) await snap("phone");
+    }
+    await page.addInitScript({ path: path.join(__dirname, "serial.js") });
+    await page.reload();
+    const wait = (id, str) =>
+      page.waitForFunction(([id, s]) => document.querySelector(id)?.textContent.includes(s), [id, str]);
+    const tx = () => page.evaluate(() => transmissions.length);
+    const sample = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 800;
+      canvas.height = 1200;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#89baa1";
+      ctx.fillRect(0, 0, 800, 1200);
+      ctx.fillStyle = "#fb6242";
+      ctx.fillRect(0, 670, 800, 530);
+      ctx.fillStyle = "#fff6d8";
+      ctx.beginPath();
+      ctx.arc(515, 660, 185, 0, Math.PI * 2);
+      ctx.fill();
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    const upload = () =>
+      page
+        .locator("#file")
+        .setInputFiles({
+          name: "sample.png",
+          mimeType: "image/png",
+          buffer: Buffer.from(sample, "base64"),
+        });
+    const print = async () => {
+      await page.click("#print");
+      await page.waitForSelector("#proof[open]");
+      await page.click("#confirm");
+    };
+    const memory = () => page.evaluate(() => localStorage.getItem("Mi1S.Direct.v6.address"));
+    const fresh = async (mode) => {
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await page.evaluate((v) => (window.mode = v), mode);
+    };
+    await page.click("#check");
+    await wait("#charge", "87%");
+    assert.equal(await tx(), 2);
+    assert.equal(await memory(), "02:00:00:00:12:34");
+    assert.deepEqual(await page.evaluate(() => [chooser, opens, closes, queries]), [
+      1,
+      2,
+      1,
+      [{ method: "get_prop", params: ["device_info"], id: 1 }],
+    ]);
+    await snap("auto-ok");
+    await page.click("#leave");
+    await page.reload();
+    await page.click("#check");
+    await wait("#charge", "87%");
+    assert.equal(await tx(), 1);
+    await upload();
+    await page.waitForSelector("#canvas:visible");
+    await page.click("[data-fit=frame]");
+    await page.click('[data-tone="1"]');
+    await page.click("#print");
+    await page.waitForSelector("#proof[open]");
+    await page.click("#proof [data-close]");
+    assert.equal(await tx(), 1);
+    await print();
+    await wait("#notice", "正在识别");
+    await snap("calibrating");
+    await wait("#notice", "任务 #68 已完成");
+    console.log(await page.textContent("#notice"));
+    let written = await page.evaluate(async () => {
+      const a = new Uint8Array(await photos.at(-1).arrayBuffer());
+      let v = "";
+      for (let i = 0; i < a.length; i += 24000) v += toBase(a.subarray(i, i + 24000));
+      return { written: transmissions, jpeg: v };
+    });
+    fs.writeFileSync(path.join(artifacts, "transcript.json"), JSON.stringify(written));
+    await page.click("#history");
+    await page.click("#query");
+    await wait("#result", "已完成");
+    await page.click("#tasks [data-close]");
+    await page.click("#leave");
+    await wait("#light", "未连接");
+    await page.reload();
+    await page.evaluate(() => (mode = "missing"));
+    await page.click("#check");
+    await wait("#linkHint", "校准卡");
+    await upload();
+    await print();
+    await wait("#notice", "校准卡");
+    assert.equal(await tx(), 2);
+    await page.reload();
+    await page.evaluate(() => (mode = "mismatch"));
+    await page.click("#check");
+    await wait("#charge", "87%");
+    await page.click("#history");
+    await page.fill("#number", "68");
+    await page.click("#query");
+    await wait("#result", "没有与该编号匹配");
+    await page.click("#tasks [data-close]");
+    await page.reload();
+    await page.evaluate(() => (mode = "other"));
+    await page.click("#check");
+    await wait("#charge", "54%");
+    await page.reload();
+    await page.evaluate(() => (mode = "lost"));
+    await page.click("#check");
+    await wait("#charge", "87%");
+    await upload();
+    await print();
+    await wait("#notice", "勿重复");
+    assert.equal(await tx(), 4);
+    await page.click("#config");
+    await page.click("#forget");
+    await page.click("#pair [data-close]");
+    await page.reload();
+    await page.click("#config");
+    await page.waitForSelector("#pair[open]");
+    assert.equal(await page.inputValue("#address"), "");
+    await page.fill("#address", "02:00:00:00:AB:CD");
+    await page.uncheck("#remember");
+    await page.click("#pairGo");
+    await wait("#charge", "87%");
+    assert.equal(await tx(), 1);
+    await page.reload();
+    await page.click("#config");
+    await page.waitForSelector("#pair[open]");
+    assert.equal(await page.inputValue("#address"), "");
+    assert.equal(await page.isChecked("#remember"), false);
+    await page.click("#pairGo");
+    await wait("#charge", "87%");
+    assert.equal(await memory(), null);
+    await fresh("object");
+    await page.click("#check");
+    await page.waitForSelector("#linkHint:visible, #leave:visible");
+    assert.equal(await memory(), "02:00:00:00:12:34");
+    for (const mode of [
+      "invalid",
+      "absent",
+      "invalidStatus",
+      "cancel",
+      "refused",
+      "multiple",
+      "noReply",
+    ]) {
+      await fresh(mode);
+      await page.click("#check");
+      await page.waitForSelector("#linkHint:visible", { timeout: 8500 });
+      if (mode === "invalid") await snap("auto-failed");
+      if (["invalid", "absent", "refused", "multiple", "noReply"].includes(mode))
+        assert.match(await page.textContent("#linkHint"), /自动识别.exe/);
+      const sent = mode === "cancel" ? 0 : mode === "invalidStatus" ? 2 : 1;
+      assert.equal(await tx(), sent);
+      assert.equal(await memory(), null);
+      assert.deepEqual(await page.evaluate(() => [opens, closes]), [sent, sent]);
+    }
+    const winUrl = target + "#mi1s=020000001234";
+    console.log(
+      "PASS: object, single and ambiguous device_info, refusal, no response and release of port after failure.",
+    );
+    await page.goto("about:blank");
+    await page.goto(winUrl);
+    assert.equal(new URL(page.url()).hash, "");
+    assert.equal(await tx(), 0);
+    assert.equal(await memory(), null);
+    assert.equal(await page.textContent("#when"), "Windows 已识别");
+    await snap("win-ready");
+    await page.click("#check");
+    await wait("#charge", "87%");
+    assert.equal(await tx(), 1);
+    assert.deepEqual(await page.evaluate(() => [opens, chooser, queries.length]), [1, 1, 0]);
+    assert.equal(await memory(), "02:00:00:00:12:34");
+    await page.click("#leave");
+    await page.reload();
+    await page.click("#check");
+    await wait("#charge", "87%");
+    assert.equal(await tx(), 1);
+    console.log(
+      "PASS: read-only address query, clean reopen, Windows launcher, no address in URL after load, remember, no-cache, cancellation and incomplete replies.",
+    );
+    assert.deepEqual(fail, []);
+    console.log(
+      "PASS: real file origin, no external requests. Mocked Web Serial: 0x01 and 0x64 replies, confirmation, card status, 7109, query matching, disconnect mid-upload, no resubmit, clear & reconnect, distinct name suffix, optional storage.",
+    );
+  } catch (e) {
+    console.log(
+      (
+        await page
+          .locator("body")
+          .innerText()
+          .catch(() => "")
+      ).slice(0, 520),
+    );
+    await snap("error");
+    throw e;
+  } finally {
+    await b.close();
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

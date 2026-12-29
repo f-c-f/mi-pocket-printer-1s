@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+*.exe
+*.zip
+/web/Mi1S-Direct-v*.html
+.env
+.env.*
+*.log
+.vscode/
+.DS_Store
+Thumbs.db

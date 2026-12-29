@@ -1,0 +1,68 @@
+# 口袋冲印室 · 米家口袋照片打印机 1S
+
+在 Windows 电脑上选照片、调整构图，通过经典蓝牙打印到米家口袋照片打印机 1S。面向国行 1S，非小米官方软件。V6 在本机浏览器里处理照片，不需要启动 Python 或本地服务器。
+
+[下载 Windows 版](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest/download/Mi1S-Windows-v6.zip) · [只下载离线网页](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest/download/Mi1S-Direct-v6.html) · [Python 工具包](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest/download/Mi1S-Python.zip) · [发布说明](https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest)
+
+![口袋冲印室的本地网页，左边是照片预览，右边是蓝牙连接和照片调整](docs/studio.png)
+
+## 第一张照片
+
+1. 在 Windows 的蓝牙设置里配对打印机。让设备开机并等待连接，暂时断开手机和其他打印工具。
+2. 完整解压 Windows 版，用新版桌面 Chrome 或 Edge 打开 `Mi1S-Direct-v6.html`。只下载网页也能先试。
+3. 点击「连接打印机」，在浏览器弹窗里选择自己的米家口袋打印机。读到电量和空闲状态后再继续。连接和状态查询不会出纸。
+4. 拖入、粘贴或选择照片。横图会自动旋转。选「完整」保留全部内容，选「铺满」裁切到相纸比例，选「留边」加白框。重要内容尽量放在安全线内。
+5. 点击「打印 1 张」检查最终图像，点击「确认打印 1 张」才会提交。保持网页打开，等待出纸。若中途断线，先检查实际出纸或用「任务查询」核对原任务，避免重复打印。
+
+支持 JPG、PNG、WebP 输入。可以调亮度、饱和度、色温和 ZINK 增强，也可以只导出 PNG。打印会生成 1040 × 1560 像素、最大 500 KiB 的 JPEG。
+
+## 无法读取地址时
+
+网页会先尝试向你选中的打印机读取蓝牙地址。部分固件可能不响应这次查询。
+
+- 可以双击 Windows 版内的 `自动识别.exe`。它通过系统蓝牙接口查找唯一匹配的已配对设备，打开同目录的原版网页后退出。看到「Windows 已识别」后再点击「连接打印机」。此程序没有数字签名，[源码在这里](web/AutoConnect.cs)。
+- 也可以点连接按钮旁的设置图标，展开「备用方法」查看只读查询命令。填写打印机完整的 12 位蓝牙地址，设备名末尾的四位不够。
+- 如果识别到多台打印机，工具会停止自动选择。浏览器仍需由你选中正确设备。自动识别依据蓝牙名称，不能确认具体硬件型号，请只选择 1S。
+- 如果浏览器里没有相应的蓝牙串口，先确认已在 Windows 配对并关闭其他占用连接的程序。仍无法连接时，可试下方的 Python 工具。
+
+V6 默认在成功连接后记住地址，并记录最近一次打印任务号。断开后可在设置里关闭记忆或清除记录。Windows 辅助程序通过本地文件网址的片段传递地址，网页加载后会将该片段移除。请避免分享含设备地址的链接或截图。
+
+## 换纸和校准
+
+将同包橙色校准卡放在纸叠最下面，条码朝下，相纸光面朝上。换纸后正常打印第一张，打印机会先校准并退卡，再打印照片。网页只能在打印机报告状态时显示提示，无法预先检测纸仓。详见[小米 1S 常见问题](https://www.mi.com/tw/support/faq/details/KA-567196/)。
+
+## Python 工具
+
+仅在需要备用连接方式或排查问题时使用。Windows 需要支持经典蓝牙的 Python 3.10 或更新版本。解压 `Mi1S-Python.zip`，在解压目录中运行。使用源码时请先进入 `python` 目录。
+
+| 用途 | 命令 |
+| --- | --- |
+| 只读检测蓝牙通信和电量（V2） | `python check.py` |
+| 安装照片处理依赖 | `python -m pip install "Pillow>=10"` |
+| 单张预览、确认打印（V3，需要 Tk） | `python print_photo.py` |
+| 查询原任务，例如 68 | `python print_photo.py --job 68` |
+| 打开本地网页版（V4） | `python __main__.py` |
+
+V4 也可以直接运行 `python Mi1S-Python.zip`。它使用本机回环地址，打印期间需要保留终端窗口，结束后按 Ctrl+C 退出。V2 和 V3 的只读查询不需要 Pillow。
+
+## 验证范围
+
+早期 V3 在一台国行 1S 上完成了实际出纸。公开版移除了固定的个人设备后缀。V6 在 Chrome 和 Edge 使用模拟蓝牙串口测试了地址识别、状态、电量、校准提示、任务查询和断线处理，并用同一张测试图与 Python 版逐字节比对打印数据。V6 尚未在该设备上实测出纸，其他型号和固件的兼容性未知。
+
+## 构建与测试
+
+使用 Node.js 22 或更高版本。在项目根目录运行以下命令。
+
+```sh
+npm ci
+npm run build
+```
+
+输出为 `web/Mi1S-Direct-v6.html`。Windows 上可运行 `npm run build:windows` 同时生成配套辅助程序，它使用系统 .NET Framework 的 C# 编译器。再用 `python package_release.py` 生成 `dist` 下的下载文件和 SHA-256 校验值。
+
+运行 `npm test` 使用本机 Chrome 和模拟串口。PowerShell 中可设置 `$env:BROWSER="msedge"` 换用 Edge。随后运行 `python tests/compare.py` 验证测试图及两端的发送数据，需要 Pillow。运行 `python tests/test_discovery.py` 检查设备名称匹配。以上测试不会连接真实打印机。
+
+## 致谢与第三方许可
+
+- 浏览器的蓝牙协议与传输模块改编自 [khromov/mi-photo-printer-studio-web](https://github.com/khromov/mi-photo-printer-studio-web/tree/7bae2b8ee6dca9fb1bc82fe4e41f0aa2de37ab9f)。调整了国行回复版本、设备信息解析与任务号校验。见 [MIT 许可与变更说明](web/NOTICE.txt)。
+- Python 协议模块及国行兼容参考来自 [Reitangle/mi-photo-printer-docker](https://github.com/Reitangle/mi-photo-printer-docker/tree/41f205c3b1f75a6bda2cb95b91d1beaee6ae96af)。见 [MIT 许可](python/photoprinter1s/LICENSE)。

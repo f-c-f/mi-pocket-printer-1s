@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>口袋冲印室 · 米家 1S</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="studio.css">
+<script src="studio.js" defer></script></head>
+<body><div class="shell">
+<header><img class="mark" alt="" src="mark.svg"><h1>口袋冲印室</h1><span class="subbrand">米家口袋照片打印机 1S</span>
+<nav><button id="history"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2"/></svg>任务查询</button><button id="help" aria-label="使用帮助"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 2.83c-1 .4-1 1-1 2 M12 17h.01"/></svg><span>使用帮助</span></button></nav></header>
+<main>
+<section class="workspace" aria-label="照片编辑">
+<div id="stage" class="stage">
+<div class="slot"></div>
+<div id="sheet" class="sheet">
+<canvas id="canvas" aria-label="照片预览，拖动或按方向键调整位置" width="1040" height="1560" tabindex="0" hidden></canvas>
+<button id="empty"><svg viewBox="0 0 184 136" width="175" aria-hidden="true" class="postcards">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#70b5bf"/><stop offset="1" stop-color="#fed8a1"/></linearGradient>
+ <linearGradient id="water" x2="0.3" y2="1"><stop stop-color="#8cc9bf"/><stop offset="1" stop-color="#2a939c"/></linearGradient>
+ <filter id="grain"><feTurbulence baseFrequency="0.78" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+</defs>
+<g transform="rotate(-14 84 70)">
+<rect x="21" y="15" width="107" height="101" rx="3" fill="#fffdf5" stroke="#bdad98"/>
+<path fill="#f4b479" d="M28 22h93v74H28z"/><circle cx="50" cy="49" r="14" fill="#fef4bf"/>
+<path d="M28 73l17-12 21 8 23-12 32 8v31H28z" fill="#de6443"/><path d="M28 75q24-5 47 8l46-9v22H28z" fill="#a3422c"/>
+</g>
+<g transform="rotate(9 104 66)"><rect x="55" y="18" width="109" height="102" rx="3" fill="#fffef7" stroke="#b5a792"/>
+<path fill="url(#sky)" d="M62 25h95v73H62z"/><circle cx="127" cy="48" r="12" fill="#fff1bf"/>
+<path fill="#698f86" d="M62 61l19-13 16 11 11-8 13 11 16-5 20-12v30H62Z"/>
+<path fill="#286560" d="M62 58l17-6 26 15 26-5 26-8v19H62Z"/>
+<path fill="url(#water)" d="M62 69q27-2 48 0l47-1v30H62Z"/>
+<path fill="#ffefd5" d="M120 75h-12l12-18zm2 0V63l8 12Z"/><path fill="#a94528" d="M107 77h25l-5 4h-15Z"/>
+<path d="M77 79h20m40 12h-15M92 89h20m-10-5h25m10-12h16" stroke="#eaffec" opacity=".75"/>
+<path d="M62 69l7 4 5 9 8 1 14 15H62z" fill="#164646"/><path fill="#154847" d="M157 80l-10 8-8 2-8 8h26z"/>
+<path filter="url(#grain)" opacity=".18" d="M62 25h95v73H62z"/>
+</g></svg><strong>拖入一张照片</strong><small>JPG · PNG · WebP</small><span class="choose"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>选择照片</span></button>
+<div id="guide" hidden></div>
+</div>
+<div class="dimensions">2 × 3 IN <i></i> 1040 × 1560 PX</div>
+</div>
+<input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" id="file" hidden>
+<div class="toolbar">
+<button id="change"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2Z M3 17l5-5 4 4 3-3 6 6 M15 8a1.5 1.5 0 1 0 .1 0Z"/></svg><span>选择照片</span></button>
+<button id="rotate" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7 M20 4v6h-6"/></svg>旋转</button>
+<button id="save" disabled title="下载当前排版，不包含安全线"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></svg>导出</button>
+<label class="safety" title="虚线只用于预览，重要内容尽量放在线内。"><input id="safe" type="checkbox" checked><i></i>安全线</label></div>
+</section>
+<aside>
+<section class="card device"><div class="screen">
+<div class="topline"><span id="dot"></span><b id="light">尚未检测</b><span class="battery"><i><em id="level"></em></i><span id="charge">— %</span></span></div>
+<div class="model">米家口袋打印机 <code>1S</code></div>
+<div class="readout"><span id="state">蓝牙 · 1S 国行</span><span id="when">未读取电量</span></div>
+</div>
+<button class="connect" id="check"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12-6 4V2l6 4L6 18"/></svg><span>检测蓝牙连接</span></button>
+</section>
+<section class="card adjust">
+<div class="row"><h2><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"/></svg>照片调整</h2><button id="reset"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7 M4 4v6h6"/></svg>重置</button></div>
+<div id="fit" class="seg" role="group" aria-label="照片排版"><button data-fit="fit" aria-pressed="true"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 2h14v20H5zM5 7h14M5 17h14"/></svg>完整</button><button data-fit="fill" aria-pressed="false"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M4 7V3h5m6 0h5v4m0 10v4h-5m-6 0H4v-4M8 7h8v10H8z"/></svg>铺满</button><button data-fit="frame" aria-pressed="false"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 2h14v20H5z M8 5h8v14H8z"/></svg>留边</button></div>
+<label class="slider" for="zoom"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0M15 15l6 6M7 10h6M10 7v6"/></svg>缩放</span><input type="range" id="zoom" min="100" max="300" value="100"><output id="zoomOut" for="zoom">100%</output></label><div class="rule"></div><label class="slider" for="sun"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg>亮度</span><input type="range" id="sun" min="-50" max="50" value="0"><output id="sunOut" for="sun">0</output></label>
+<label class="slider" for="drop"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z M9 15q0 2 3 3"/></svg>饱和度</span><input type="range" id="drop" min="-100" max="100" value="0"><output id="dropOut" for="drop">0</output></label>
+<label class="slider" for="warm"><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M15 14V5a3 3 0 1 0-6 0v9a5 5 0 1 0 6 0ZM12 10v8M18 6h2m-2 4h2"/></svg>色温</span><input type="range" id="warm" min="-50" max="50" value="0"><output id="warmOut" for="warm">0</output></label>
+<div class="tone"><b>ZINK 增强</b><div class="seg small" id="tone" role="group" aria-label="提亮暗部，轻微增强暖色"><button data-tone="0" aria-pressed="true">关</button><button data-tone="1" aria-pressed="false">柔和</button><button data-tone="2" aria-pressed="false">强</button></div></div>
+</section>
+<div class="actions">
+<button id="print" class="primary" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>打印 1 张</span></button>
+<div id="notice" role="status" aria-live="polite">选择照片后即可预览并确认打印</div>
+<div class="meter" hidden><div id="meter"></div></div>
+</div>
+</aside></main>
+<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V4</span></footer>
+</div>
+<dialog id="proof"><h2>确认打印</h2><p>米家口袋打印机 1S · 1 张相纸</p><img id="finalImage" alt="即将打印的照片"><small>安全线不会印出，实际边缘和颜色可能略有差异。</small><div class="dialogActions"><button data-close>返回调整</button><button id="confirm" class="primary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg>确认打印 1 张</button></div></dialog>
+<dialog id="tasks"><div class="row"><h2>任务查询</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p id="recent"></p><form id="lookup"><input id="number" aria-label="打印任务号" inputmode="numeric" required pattern="[0-9]{1,10}" maxlength="10" placeholder="输入任务号"><button id="query" class="primary">查询</button></form><p id="result" role="status">仅向打印机查询，不会重新提交照片。</p></dialog>
+<dialog id="info"><div class="row"><h2>使用帮助</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+<h3>连接 1S</h3><p>先在 Windows 蓝牙设置中完成配对。打开打印机，暂时断开手机上的连接。点击「检测蓝牙连接」可查看电量。工具每次操作时连接，操作完成后释放蓝牙。</p>
+<h3>调整照片</h3><p>拖入照片、从剪贴板粘贴，或点击选择。横图会自动转向。「完整」保留整张照片，「铺满」居中裁切，「留边」预留白框。拖动画面或用方向键调整位置，滚轮可缩放。重要内容请放在虚线内。</p>
+<h3>颜色和出纸</h3><p>ZINK 增强会适度提亮暗部和暖色，默认关闭。确认前可查看实际发送的图像。打印时请保持终端开启，勿重复提交。如连接中断，可用任务号查询结果。</p>
+<p class="muted">非小米官方软件。适用于 Windows 和米家口袋照片打印机 1S。使用后可在终端按 Ctrl+C 退出。</p></dialog>
+<div id="toast" role="alert" hidden></div>
+</body></html>
