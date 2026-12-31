@@ -2,6 +2,7 @@ import { PrinterClient, assertReadyToPrint } from "./printer/protocol";
 import { WebSerialTransport, requestBluetoothPort, isWebSerialSupported } from "./printer/webserial";
 import { legacyWireFormat, plainWireFormat } from "./printer/bluetooth";
 import { BLUETOOTH } from "./printer/config";
+import { LabError, readAccessoryAddress } from "./printer/accessory-address";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("canvas");
@@ -305,6 +306,7 @@ if (!currentAddress && $("remember").checked) {
 }
 let connectionStep = "";
 let offerAddress = false;
+let offerFallback = false;
 state.number = Number(stored("job")) || null;
 const supported = isWebSerialSupported() && window.isSecureContext;
 const cardNotice = "正在识别橙色校准卡，退卡后会继续打印。请勿拉卡。";
@@ -352,7 +354,7 @@ function explain(e) {
   const err = printerCode(e);
   if (typeof err === "number" && err)
     return (errors[Math.abs(err)] || "打印机报告错误。") + "（" + err + "）";
-  if (e instanceof UserIssue) return e.message;
+  if (e instanceof UserIssue || e instanceof LabError) return e.message;
   if (e?.name === "NotFoundError") return "未选择设备。请在 Windows 中确认已配对，选择打印机的蓝牙串口。";
   if (e?.name === "SecurityError" || e?.name === "NotAllowedError")
     return "浏览器未允许串口访问，请在桌面版 Chrome 或 Edge 中打开本页并允许连接。";
@@ -469,7 +471,7 @@ function renderState() {
     ? (client?.direct ? "免地址直连" : "地址连接") + " · " + d.time
     : cfg
       ? addressSource
-      : "优先免地址直连";
+      : rememberedPort ? "免地址直连" : "自动读取地址";
   $("check").lastElementChild.textContent =
     busy === "connect"
       ? connectionStep || "正在连接…"
@@ -488,6 +490,11 @@ function renderState() {
     : linkHint || (d?.error && errors[Math.abs(d.error)]) || "";
   $("linkHint").hidden = !$("linkHint").textContent;
   $("enterAddress").hidden = !offerAddress || locked || ok;
+  $("fallback").hidden = !offerFallback || locked || ok;
+  if ($("finishPair").open) {
+    $("finishGo").disabled = $("finishCancel").disabled = $("finishRemember").disabled = locked;
+    $("finishGo").textContent = busy === "connect" ? "正在连接…" : "继续连接";
+  }
   const multiple = batch?.total > 1;
   $("copyPicker").hidden = !!batch;
   if (!batch) $("copies").value = copies + " 份";
@@ -535,11 +542,19 @@ function begin(operation) {
   state.busy = operation;
   linkHint = "";
   offerAddress = false;
+  offerFallback = false;
   renderState();
 }
+function syncAddressActions() {
+  const filled = !!$("address").value.trim();
+  $("pairGo").textContent = filled ? "用此地址连接" : "自动读取并连接";
+  $("autoRead").hidden = !filled;
+}
+$("address").oninput = syncAddressActions;
 function openSetup() {
   if (state.busy || connected()) return;
   $("address").value = currentAddress;
+  syncAddressActions();
   $("pairHint").textContent = "";
   $("where").open = offerAddress;
   $("pair").showModal();
@@ -567,29 +582,37 @@ $("forget").onclick = () => {
   queryResult = "";
   linkHint = "";
   offerAddress = false;
+  offerFallback = false;
   $("address").value = "";
+  syncAddressActions();
   $("pairHint").textContent = "已清除网页记住的地址和任务号。";
   const port = rememberedPort;
   rememberedPort = null;
   if (port?.forget) port.forget().catch(() => {});
   renderState();
 };
-$("remember").onchange = () => {
-  const remember = $("remember").checked;
+function setRemember(remember) {
+  $("remember").checked = remember;
   storeLocal("remember", remember ? "" : "off");
   if (!remember) storeLocal("address", "");
-};
+}
+$("remember").onchange = () => setRemember($("remember").checked);
 $("pairForm").onsubmit = (e) => {
   e.preventDefault();
   const raw = $("address").value.trim(),
     mac = address(raw);
   if (raw && !mac) {
-    $("pairHint").textContent = "留空可尝试免地址直连，或填写完整的 12 位十六进制地址。";
+    $("pairHint").textContent = "留空可自动读取地址，或填写完整的 12 位十六进制地址。";
     $("address").focus();
     return;
   }
   $("pair").close();
-  connect(mac, { choose: true });
+  if (mac) connect(mac, { choose: true });
+  else autoConnect();
+};
+$("autoRead").onclick = () => {
+  $("pair").close();
+  autoConnect();
 };
 $("tryDirect").onclick = () => {
   $("pair").close();
@@ -641,7 +664,58 @@ async function readBackupAddress(printer, cause) {
   throw new AddressIssue(reason + "，也没读到有效的蓝牙地址。请手动填写完整地址。");
 }
 
-async function connect(mac, { choose = false, directOnly = false } = {}) {
+async function autoConnect() {
+  if (state.busy || !supported || connected()) return;
+  connectionStep = "请选择打印机…";
+  begin("connect");
+  try {
+    const mac = address(
+      await readAccessoryAddress((step) => {
+        connectionStep = step;
+        renderState();
+      }),
+    );
+    if (!mac) throw new UserIssue("配件未返回有效的蓝牙地址。");
+    const dialog = $("finishPair");
+    $("suffix").textContent = mac.replaceAll(":", "").slice(-4);
+    $("finishHint").textContent = "";
+    $("finishRemember").checked = $("remember").checked;
+    // The second chooser needs a fresh click. Only the user can match the two Bluetooth services.
+    $("finishGo").onclick = async () => {
+      $("finishHint").textContent = "";
+      await connect(mac, { choose: true, viaAccessory: true });
+      if (connected()) dialog.close();
+      else {
+        $("finishHint").textContent = linkHint;
+        linkHint = "";
+        renderState();
+        $("finishGo").focus();
+      }
+    };
+    dialog.showModal();
+  } catch (e) {
+    linkHint = e.name === "NotFoundError"
+      ? "未选择配件。若列表里没有打印机，可尝试免地址直连或手动填写地址。"
+      : explain(e);
+    offerAddress = offerFallback = true;
+  } finally {
+    state.busy = "";
+    connectionStep = "";
+    renderState();
+    if ($("finishPair").open) $("finishGo").focus();
+  }
+}
+$("finishPair").oncancel = (event) => {
+  if (state.busy) event.preventDefault();
+};
+$("finishPair").onclose = () => {
+  $("finishGo").onclick = null;
+  $("suffix").textContent = "";
+  $("finishHint").textContent = "";
+};
+$("fallback").onclick = () => connect("", { choose: true });
+
+async function connect(mac, { choose = false, directOnly = false, viaAccessory = false } = {}) {
   if (state.busy || !supported || connected()) return;
   connectionStep = mac ? "正在用地址连接…" : "正在尝试免地址直连…";
   begin("connect");
@@ -652,7 +726,7 @@ async function connect(mac, { choose = false, directOnly = false } = {}) {
     if (id !== 0x1101 && String(id).toLowerCase() !== BLUETOOTH.sppServiceClassId)
       throw new UserIssue("请选择打印机的蓝牙串口，不能使用普通 USB 串口。");
 
-    let discovered = false;
+    let discovered = viaAccessory;
     if (!mac) {
       candidate = new PocketPrinter(await WebSerialTransport.open(port, null), null);
       try {
@@ -672,7 +746,7 @@ async function connect(mac, { choose = false, directOnly = false } = {}) {
       }
     }
     if (mac) {
-      connectionStep = discovered ? "已获取地址，正在重连…" : "正在用地址连接…";
+      connectionStep = discovered ? "正在验证地址…" : "正在用地址连接…";
       renderState();
       const transport = discovered
         ? await WebSerialTransport.reopen(port, mac)
@@ -686,6 +760,7 @@ async function connect(mac, { choose = false, directOnly = false } = {}) {
     rememberedPort = !mac && currentAddress ? null : port;
     candidate.onClose = () => onDisconnect(candidate);
     if (mac) {
+      if (viaAccessory) setRemember($("finishRemember").checked);
       if (discovered) addressSource = "打印机已识别";
       else if (currentAddress !== mac) addressSource = "已验证地址";
       currentAddress = mac;
@@ -703,7 +778,9 @@ async function connect(mac, { choose = false, directOnly = false } = {}) {
     state.device = null;
     client = null;
     rememberedPort = null;
-    linkHint = explain(e);
+    linkHint = viaAccessory && (e.code === "timeout" || printerCode(e) === -8201)
+      ? "地址验证未通过。请断开手机蓝牙，重新选择尾号 " + $("suffix").textContent + " 的打印机。"
+      : explain(e);
     offerAddress = e instanceof AddressIssue;
   } finally {
     connectionStep = "";
@@ -713,7 +790,7 @@ async function connect(mac, { choose = false, directOnly = false } = {}) {
 }
 async function check() {
   if (state.busy) return;
-  if (!connected()) return connect(currentAddress);
+  if (!connected()) return currentAddress || rememberedPort ? connect(currentAddress) : autoConnect();
   begin("check");
   try {
     deviceStatus(await client.getStatus());
@@ -955,6 +1032,7 @@ window.addEventListener("beforeunload", (e) => {
   }
 });
 window.addEventListener("pagehide", () => {
+  if ($("finishPair").open) $("finishPair").close();
   if (client) void client.close().catch(() => {});
 });
 document

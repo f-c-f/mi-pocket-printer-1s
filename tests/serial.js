@@ -150,6 +150,8 @@
     configurable: true,
     value: {
       requestPort(opts) {
+        if (opts.filters[0].bluetoothServiceClassId === "00000000-deca-fade-deca-deafdecacaff")
+          return Promise.reject(new DOMException("No accessory selected", "NotFoundError"));
         window.chooser++;
         if (mode === "cancel") return Promise.reject(new DOMException("Cancelled", "NotFoundError"));
         if (!opts.filters[0].bluetoothServiceClassId) throw Error("not filtered");

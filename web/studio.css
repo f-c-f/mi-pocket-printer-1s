@@ -992,6 +992,7 @@ form {
   font-size: 13px;
 }
 #linkHint,
+#finishHint,
 #pairHint {
   font-size: 13px;
   color: #a33816;
@@ -1004,8 +1005,34 @@ form {
 #pairForm {
   display: block;
 }
-#pairForm > label {
+#pairForm label[for="address"] {
   font-weight: 600;
+}
+.detected {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 17px 0 14px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: #f4f0e9;
+}
+.detected .icon {
+  color: var(--orange);
+}
+#suffix {
+  margin-left: auto;
+  font: 700 22px var(--mono);
+  letter-spacing: 2px;
+}
+#finishHint:empty {
+  display: none;
+}
+#finishPair .dialogActions {
+  justify-content: flex-end;
+}
+#finishGo {
+  min-width: 126px;
 }
 #address {
   display: block;
@@ -1025,7 +1052,7 @@ form {
   font-size: 13px;
   cursor: pointer;
 }
-#remember {
+.remember input {
   accent-color: var(--orange);
   width: 15px;
   height: 15px;
@@ -1055,13 +1082,16 @@ summary {
   cursor: pointer;
 }
 #enterAddress,
+#fallback,
+#autoRead,
 dialog a {
   color: #ad3815;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#enterAddress {
-  margin: 6px 3px 0;
+#enterAddress,
+#fallback {
+  margin: 6px 9px 0 3px;
   font-size: 13px;
 }
 #copy {

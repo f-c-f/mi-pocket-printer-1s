@@ -1,6 +1,6 @@
 {
   "name": "mi-pocket-printer-1s",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "private": true,
   "description": "米家口袋照片打印机 1S 的 Windows 蓝牙打印工具",
   "scripts": {
