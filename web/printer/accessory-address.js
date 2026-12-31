@@ -3,7 +3,7 @@ import { Iap2Link } from "./iap2-link";
 import {
   ControlReader, MESSAGE, encodeControlMessage, findExternalAccessoryProtocol, readBluetoothAddress,
 } from "./iap2";
-import { accessoryKey, verifyAccessory } from "./accessory-proof";
+import { accessoryKey, CertificateError, verifyAccessory } from "./accessory-proof";
 
 export class LabError extends Error {}
 
@@ -51,8 +51,9 @@ async function identify(link, progress) {
   progress("读取配件证书");
   const certificate = value(await ask(MESSAGE.requestAuthenticationCertificate, MESSAGE.authenticationCertificate));
   progress("检查配件证书");
-  const key = await accessoryKey(certificate).catch(() => {
-    throw new LabError("证书格式、签发机构或有效期不匹配（" + certificate.length + " 字节）。");
+  const key = await accessoryKey(certificate).catch((error) => {
+    const reason = error instanceof CertificateError ? error.message : "C06 · 浏览器未能完成证书校验。";
+    throw new LabError(reason + "证书 " + certificate.length + " 字节。");
   });
   progress("验证配件签名");
   const verified = await verifyAccessory(key, async (challenge) =>

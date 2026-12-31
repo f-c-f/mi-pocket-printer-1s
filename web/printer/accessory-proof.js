@@ -9,8 +9,10 @@ const importKey = (spki) => crypto.subtle.importKey(
   "spki", spki, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
 );
 
-function check(ok) {
-  if (!ok) throw Error("Unsupported accessory certificate");
+export class CertificateError extends Error {}
+
+function check(ok, reason = "C01 · 证书编码或长度异常。") {
+  if (!ok) throw new CertificateError(reason);
 }
 
 // Read one level of a definite-length DER container, keeping the exact signed bytes.
@@ -46,15 +48,30 @@ function leafCertificate(bytes) {
   // PKCS#7 SignedData containing exactly one device certificate.
   const [oid, body] = fields(outer, [6, 0xa0]);
   check(hex(oid.data) === "2a864886f70d010702");
-  const parts = fields(sequence(body.data), [2, 0x31, 0x30, 0xa0, 0x31]);
-  return sequence(parts[3].data);
+  const parts = fields(sequence(body.data));
+  // RFC 5652 §5.1 allows an optional [1] revocation set. Only an empty set is supported.
+  if (parts[4]?.tag === 0xa1) {
+    check(parts[4].data.length === 0, "C02 · 暂不支持带撤销记录的证书包。");
+    parts.splice(4, 1);
+  }
+  check(parts.length === 5 && [2, 0x31, 0x30, 0xa0, 0x31].every((tag, i) => parts[i].tag === tag),
+    "C02 · 无法识别证书包的字段布局。");
+  check(hex(parts[0].data) === "01" && !parts[1].data.length && !parts[4].data.length &&
+    hex(parts[2].data) === "06092a864886f70d010701", "C02 · 证书包版本或内容不受支持。");
+  const leaves = fields(parts[3].data);
+  check(leaves.length === 1 && leaves[0].tag === 0x30, "C02 · 证书包中没有唯一的设备证书。");
+  return leaves[0].data;
 }
 
 function time({ tag, data }) {
   const text = new TextDecoder().decode(data);
-  check(tag === 23 ? /^\d{12}Z$/.test(text) : tag === 24 && /^\d{14}Z$/.test(text));
+  check(tag === 23 ? /^\d{12}Z$/.test(text) : tag === 24 && /^\d{14}Z$/.test(text),
+    "C04 · 无法识别证书日期。");
   const long = tag === 23 ? (Number(text.slice(0, 2)) < 50 ? "20" : "19") + text : text;
-  return Date.parse(long.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/, "$1-$2-$3T$4:$5:$6Z"));
+  const iso = long.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/, "$1-$2-$3T$4:$5:$6.000Z");
+  const timestamp = Date.parse(iso);
+  check(Number.isFinite(timestamp) && new Date(timestamp).toISOString() === iso, "C04 · 证书日期无效。");
+  return timestamp;
 }
 
 function certificateSignature(data) {
@@ -72,18 +89,36 @@ function certificateSignature(data) {
 export async function accessoryKey(certificate) {
   const [tbs, alg, bits] = fields(leafCertificate(certificate), [0x30, 0x30, 3]);
   const body = fields(tbs.data);
-  check(body[0].tag === 0xa0 && body[4].tag === 0x30 && body[6].tag === 0x30);
-  check(hex(alg.raw) === "300a06082a8648ce3d040302" && hex(body[2].raw) === hex(alg.raw));
+  check(body.length >= 7 && body[0].tag === 0xa0 && body[3].tag === 0x30 && body[4].tag === 0x30 && body[6].tag === 0x30,
+    "C03 · 设备证书字段不完整。");
+  check(hex(alg.raw) === "300a06082a8648ce3d040302" && hex(body[2].raw) === hex(alg.raw),
+    "C03 · 不支持此证书的签名算法。");
   const validity = fields(body[4].data);
   const now = Date.now();
-  check(validity.length === 2 && time(validity[0]) <= now && now <= time(validity[1]));
-  const signature = certificateSignature(bits.data);
+  check(validity.length === 2, "C04 · 缺少证书日期。");
+  check(time(validity[0]) <= now, "C04 · 证书尚未生效，请核对电脑日期。");
+  check(now <= time(validity[1]), "C04 · 证书已过期，请核对电脑日期。");
+  let signature;
+  try {
+    signature = certificateSignature(bits.data);
+  } catch {
+    throw new CertificateError("C05 · 无法识别证书签名格式。");
+  }
+  check(globalThis.crypto?.subtle, "C06 · 浏览器未提供 Web Crypto。");
   for (const [spki, expires] of issuers) {
     if (now > Date.parse(expires)) continue;
     const issuer = await importKey(Uint8Array.from(atob(spki), (c) => c.charCodeAt(0)));
-    if (await crypto.subtle.verify(ecdsa, issuer, signature, tbs.raw)) return importKey(body[6].raw);
+    if (await crypto.subtle.verify(ecdsa, issuer, signature, tbs.raw)) {
+      return importKey(body[6].raw).catch(() => {
+        throw new CertificateError("C08 · 无法读取配件公钥。");
+      });
+    }
   }
-  throw Error("Unrecognized accessory issuer");
+  // Only show a known public authority label, never the certificate subject or serial.
+  const issuerName = new TextDecoder().decode(body[3].data);
+  const id = issuerName.match(/Apple Accessories Certification Authority - (0000000[0-9])$/)?.[1];
+  const label = id ? "（AACA " + id + "）" : "";
+  throw new CertificateError("C07 · 已知签发机构的公钥未能验证证书签名" + label + "。");
 }
 
 export async function verifyAccessory(key, requestSignature) {

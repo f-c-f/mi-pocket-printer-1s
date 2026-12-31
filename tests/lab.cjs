@@ -27,21 +27,36 @@ function simulateCredentials() {
   const hex = (s) => Buffer.from(s, "hex");
   const seq = (...parts) => der(48, ...parts);
   const alg = hex("300a06082a8648ce3d040302");
-  const validity = seq(der(23, Buffer.from("230101000000Z")), der(23, Buffer.from("440101000000Z")));
-  const tbs = seq(hex("a003020102020101"), alg, seq(), validity, seq(), spki(device));
-  const signature = crypto.sign("sha256", tbs, issuer.privateKey);
-  const cert = seq(tbs, alg, der(3, Buffer.from([0]), signature));
-  const data = seq(hex("0201013100300b06092a864886f70d010701"), der(160, cert), der(49));
-  const cms = seq(hex("06092a864886f70d010702"), der(160, data));
+  function signedCertificate(until) {
+    const validity = seq(der(23, Buffer.from("230101000000Z")), der(23, Buffer.from(until)));
+    const tbs = seq(hex("a003020102020101"), alg, seq(), validity, seq(), spki(device));
+    const signature = crypto.sign("sha256", tbs, issuer.privateKey);
+    return seq(tbs, alg, der(3, Buffer.from([0]), signature));
+  }
+  const cert = signedCertificate("440101000000Z");
+  function envelope(optional = Buffer.alloc(0), certificates = cert) {
+    const data = seq(hex("0201013100300b06092a864886f70d010701"), der(160, certificates), optional, der(49));
+    return [...seq(hex("06092a864886f70d010702"), der(160, data))];
+  }
   const nonce = crypto.randomBytes(32);
   const response = crypto.sign("sha256", nonce, {key: device.privateKey, dsaEncoding: "ieee-p1363"});
   return {
-    issuer: spki(issuer).toString("base64"), certificate: [...cms], nonce: [...nonce],
+    issuer: spki(issuer).toString("base64"), nonce: [...nonce],
+    certificates: {
+      standard: envelope(),
+      emptyCrl: envelope(der(0xa1)),
+      nonemptyCrl: envelope(der(0xa1, seq())),
+      extraField: envelope(der(0xa2)),
+      multiple: envelope(der(0xa1), Buffer.concat([cert, cert])),
+      truncated: envelope(der(0xa1)).slice(0, -1),
+      expired: envelope(der(0xa1), signedCertificate("230201000000Z")),
+      invalidDate: envelope(der(0xa1), signedCertificate("410230000000Z")),
+    },
     digest: [...crypto.createHash("sha256").update(nonce).digest()], response: [...response],
   };
 }
 
-function simulate({ certificate, nonce, digest, response }) {
+function simulate({ certificates, nonce, digest, response }) {
   const { IAP2_DETECT, encodeLinkPacket, parseLinkPacket, encodeControlMessage, parseControlMessage, encodeParams } = codec;
   const printPort = navigator.serial.requestPort.bind(navigator.serial);
   const uuid = "00000000-deca-fade-deca-deafdecacaff";
@@ -83,8 +98,8 @@ function simulate({ certificate, nonce, digest, response }) {
         }
         switch (id) {
           case 0xaa00: {
-            const cert = raw(certificate);
-            if (sim.mode === "badCert") cert[cert.length - 4] ^= 1;
+            const cert = raw(certificates[sim.mode] ?? certificates.emptyCrl);
+            if (sim.mode === "badCert") cert[cert.length - 6] ^= 1;
             return reply(0xaa01, [[0, cert]]);
           }
           case 0xaa02: {
@@ -130,6 +145,7 @@ function simulate({ certificate, nonce, digest, response }) {
     await page.addScriptTag({path: path.join(__dirname, "serial.js")});
     const fixture = simulateCredentials();
     await page.evaluate(simulate, fixture);
+    const identified = [0xaa00,0xaa02,0xaa05,0x1d00,0x1d02];
     const run = async (mode, expected, sequence) => {
       await page.evaluate((mode) => { sim.mode = mode; sim.sent = []; }, mode);
       await page.click("#service");
@@ -141,14 +157,15 @@ function simulate({ certificate, nonce, digest, response }) {
       assert.deepEqual(mistakes, []);
       assert.deepEqual(sent, sequence);
       assert.equal(opened, closed);
-      assert.equal(await page.isVisible("#verification"), mode === "ok");
+      assert.equal(await page.isVisible("#verification"), sequence.includes(0x1d02));
     };
-    await run("untrusted", /检查配件证书失败/, [0xaa00]);
+    await run("untrusted", /检查配件证书失败.*C07/, [0xaa00]);
     // Switch only the in-memory test copy to the simulator's public issuer.
     const markup = fs.readFileSync(file, "utf8").replace(/MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE[A-Za-z0-9+/]+==/, fixture.issuer);
     assert(markup.includes(fixture.issuer));
     await page.setContent(markup);
-    await run("ok", /已读取配件地址/, [0xaa00,0xaa02,0xaa05,0x1d00,0x1d02]);
+    await run("standard", /已读取配件地址/, identified);
+    await run("emptyCrl", /已读取配件地址/, identified);
     assert.match(await page.innerText("#chosen"), /••:••:••:••:12:34/);
     assert(!(await page.innerText("body")).includes("02:00:00:00"));
     await page.click("#verify");
@@ -157,14 +174,20 @@ function simulate({ certificate, nonce, digest, response }) {
     const packets = await page.evaluate(() => transmissions);
     assert.equal(packets.length, 1);
     assert.equal(Buffer.from(packets[0], "base64").length, 66);
-    await page.screenshot({path: "dist/test/lab-v2.png", fullPage: true});
+    await page.screenshot({path: "dist/test/lab-" + (process.env.BROWSER || "chrome") + ".png", fullPage: true});
     await page.setViewportSize({width: 360, height: 720});
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.click("#clear");
     assert(!(await page.isVisible("#verification")));
     await run("cancel", /未选中/, []);
     await run("other", /不属于配件服务/, []);
-    await run("badCert", /检查配件证书失败/, [0xaa00]);
+    await run("badCert", /C07/, [0xaa00]);
+    await run("nonemptyCrl", /C02.*撤销记录/, [0xaa00]);
+    await run("extraField", /C02.*字段布局/, [0xaa00]);
+    await run("multiple", /C02.*唯一/, [0xaa00]);
+    await run("truncated", /C01/, [0xaa00]);
+    await run("expired", /C04.*已过期/, [0xaa00]);
+    await run("invalidDate", /C04.*日期无效/, [0xaa00]);
     await run("badProof", /验证配件签名失败/, [0xaa00,0xaa02]);
     await run("otherDevice", /未声明/, [0xaa00,0xaa02,0xaa05,0x1d00]);
     await run("noAddress", /没有可用/, [0xaa00,0xaa02,0xaa05,0x1d00]);
