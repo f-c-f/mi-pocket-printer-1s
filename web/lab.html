@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>口袋冲印室 · 蓝牙地址检测 V2</title>
+  <link rel="icon" href="__ICON__">
+  <style>__STYLES__</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title"><img src="__ICON__" alt=""><b>口袋冲印室</b></div>
+    <small>米家 1S · 只读测试 V2</small>
+  </header>
+  <article>
+    <h1>蓝牙地址检测</h1>
+    <p class="intro">请先在 Windows 中配对打印机，断开手机蓝牙，关闭其他打印工具。先试第一项，读到地址后再选同一台打印机验证。</p>
+    <div class="row">
+      <div class="line"><span class="num">01</span>
+        <div class="txt"><h2>蓝牙配件服务</h2><p>通过配件通道读取打印机报告的地址。读取后自动断开，方便切回打印通道验证。</p></div>
+        <button id="service">通过配件读取</button>
+      </div>
+      <output id="serviceResult"></output>
+    </div>
+    <div class="row">
+      <div class="line"><span class="num">02</span>
+        <div class="txt"><h2>低功耗蓝牙</h2><p>读取标准设备信息。仅在系统标识符合特定格式时提供候选地址。</p></div>
+        <button id="ble">尝试无线读取</button>
+      </div>
+      <output id="bleResult"></output>
+    </div>
+    <div class="row">
+      <div class="line"><span class="num">03</span>
+        <div class="txt"><h2>USB-C 数据线</h2><p>用支持数据传输的线连接电脑。允许浏览器访问后，只查询一次打印机的设备信息。</p></div>
+        <button id="usb">通过 USB 读取</button>
+      </div>
+      <output id="usbResult"></output>
+    </div>
+    <section id="verification" hidden>
+      <div id="chosen"></div><output id="verifyResult"></output>
+      <div class="actions">
+        <button id="verify">用蓝牙验证地址</button>
+        <button id="copy">复制完整地址</button>
+      </div>
+      <input aria-label="读取到的地址" id="copyField" readonly hidden>
+    </section>
+  </article>
+  <footer><span>不会出纸，不上传或保存地址。复制后地址会进入系统剪贴板。</span><button id="clear">清空结果</button></footer>
+</main>
+<script>__APP__</script>
+</body>
+</html>

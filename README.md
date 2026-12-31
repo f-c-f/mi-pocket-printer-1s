@@ -79,6 +79,8 @@ npm run build
 
 GitHub Pages 从 `main` 分支的 `/docs` 目录发布。修改网页源码后，运行 `npm run build:pages` 并一起提交生成的 `docs/index.html`。在 PowerShell 中设置 `$env:PRINTER_URL="https://f-c-f.github.io/mi-pocket-printer-1s/"` 可对线上版本运行同一套模拟测试。
 
+[只读地址检测页](https://f-c-f.github.io/mi-pocket-printer-1s/lab/)单独构建。在已配对的 Windows 电脑上点「通过配件读取」，确认末四位后再点「用蓝牙验证地址」，两次选择同一台打印机。配件证书或签名无法验证时会停止。检测页不保存地址，不会自动填入打印首页。修改检测页后运行 `npm run build:lab` 和 `npm run test:lab`，提交生成的 `docs/lab/index.html`。
+
 运行 `npm test` 使用本机 Chrome 和模拟串口。PowerShell 中可设置 `$env:BROWSER="msedge"` 换用 Edge。随后运行 `python tests/compare.py` 验证测试图及两端的发送数据，需要 Pillow。运行 `python tests/test_discovery.py` 检查设备名称匹配。以上测试不会连接真实打印机。
 
 ## 致谢与第三方许可

@@ -317,10 +317,9 @@ type Iap2MessageWhen = 'any' | 'to start the session' | 'during the session';
 
 /**
  * The control-session messages the app may send on the iAP2 route, each with exactly these
- * parameters, in this order. The app plays the iPhone's part and needs only this much of it:
- * ask for the accessory's certificate and a challenge response (32 random bytes; the answers
- * are never checked), report authentication as succeeded, start and accept identification,
- * and start and stop the External Accessory session. Every other message is refused.
+ * parameters, in this order. The address lab verifies the certificate and challenge response
+ * before accepting the accessory. It stops after identification and never starts an
+ * External Accessory session.
  */
 export const IAP2_DEVICE_MESSAGES: ReadonlyMap<
 	number,

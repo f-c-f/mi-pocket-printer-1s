@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node web/build.cjs",
     "build:pages": "node web/build.cjs docs/index.html",
+    "build:lab": "node web/build.cjs --lab",
+    "test:lab": "node tests/lab.cjs",
     "build:windows": "node web/build.cjs --windows",
     "test": "node tests/browser.cjs"
   },
