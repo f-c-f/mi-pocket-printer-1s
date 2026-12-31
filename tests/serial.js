@@ -53,7 +53,7 @@
         write: (b) => {
           transmissions.push(toBase(b));
           if (b[3] === 2) {
-            if (mode === "lost") {
+            if (mode === "lost" || (mode === "batch-lost" && id === 7)) {
               this.dispatchEvent(new Event("disconnect"));
               throw Error("drop");
             }
@@ -85,6 +85,16 @@
                 { job_id: 66, job_state: "pending" },
                 { job_id: 68, job_state: "finished", prt_copies: 1 },
               ];
+          } else if (mode.startsWith("batch") && id > 1) {
+            // Each copy has a ready check, creation, job reply and final status.
+            const step = mode === "batch-busy" && id >= 6 ? id - 1 : id;
+            const job_id = 101 + Math.floor((step - 2) / 4);
+            if (step % 4 === 3) payload = { job_id };
+            if (step % 4 === 0)
+              payload = [{ job_id, job_state: "finished", prt_copies: mode === "batch-wrong" ? 2 : 1 }];
+            if (mode === "batch-busy" && id === 5) payload = { ...idle, category: "processing" };
+            if (mode === "batch-after" && id === 5) payload = { ...idle, error: -7002 };
+            if (mode === "batch-paper" && id === 6) payload = { ...idle, error: -7101 };
           } else if (mode === "missing") payload = { ...idle, error: -7109 };
           else if (mode === "lost" && id === 3) payload = { job_id: 88 };
           else if (mode === "mismatch" && id === 2)
@@ -116,6 +126,10 @@
           }
           if (!plain && mode === "invalidStatus") payload = { mac: "020000001234" };
           const frame = response(id, payload, mode === "other" ? 100 : 1);
+          if ((mode === "batch-stop" && id === 4) || (mode === "batch-before" && id === 6)) {
+            window.releaseReply = () => this.c.enqueue(frame);
+            return;
+          }
           this.c.enqueue(frame.slice(0, 3));
           this.c.enqueue(frame.slice(3, 7));
           this.c.enqueue(frame.slice(7));

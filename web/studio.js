@@ -1,4 +1,4 @@
-import { PrinterClient } from "./printer/protocol";
+import { PrinterClient, assertReadyToPrint } from "./printer/protocol";
 import { WebSerialTransport, requestBluetoothPort, isWebSerialSupported } from "./printer/webserial";
 import { legacyWireFormat, plainWireFormat } from "./printer/bluetooth";
 import { BLUETOOTH } from "./printer/config";
@@ -7,6 +7,8 @@ const $ = (id) => document.getElementById(id);
 const canvas = $("canvas");
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 const controls = ["zoom", "sun", "drop", "warm"];
+const maxCopies = 10;
+const stopped = Symbol("stopped");
 const defaults = () => ({ fit: "fit", tone: 0, zoom: 100, sun: 0, drop: 0, warm: 0, rot: 0, x: 0, y: 0 });
 let edit = defaults(),
   photo = null,
@@ -24,7 +26,8 @@ let preparing = false,
   currentAddress = "";
 let queryResult = "",
   linkHint = "",
-  didSubmit = false,
+  copies = 1,
+  batch = null,
   sawCard = false,
   lastJob = null,
   calibration = false;
@@ -157,6 +160,7 @@ async function openPhoto(file) {
     if (!img.width || !img.height || img.width * img.height > 100000000) throw Error();
     if (photo) photo.close();
     photo = img;
+    copies = 1;
     if (!state.busy) {
       state.error = "";
       state.message = "";
@@ -468,9 +472,24 @@ function renderState() {
     : linkHint || (d?.error && errors[Math.abs(d.error)]) || "";
   $("linkHint").hidden = !$("linkHint").textContent;
   $("enterAddress").hidden = linkHint !== addressHelp || locked || ok;
+  const multiple = batch?.total > 1;
+  $("copyPicker").hidden = !!batch;
+  if (!batch) $("copies").value = copies + " 份";
+  $("less").disabled = locked || loading || !photo || copies <= 1;
+  $("more").disabled = locked || loading || !photo || copies >= maxCopies;
+  $("stopRemaining").hidden = !multiple || (batch.submitted && batch.done + 1 === batch.total);
+  $("stopRemaining").disabled = !multiple || batch.stop;
+  $("stopRemaining").textContent = batch?.stop ? "已请求停止" : "停止后续";
   $("print").disabled = locked || loading || !photo || !supported;
-  $("print").lastElementChild.textContent =
-    busy === "print" ? "正在打印…" : preparing ? "生成预览…" : photo && !ok ? "连接后打印" : "打印 1 张";
+  $("print").lastElementChild.textContent = multiple
+    ? (batch.submitted ? "正在打印 " : "准备打印 ") + (batch.done + 1) + "/" + batch.total + " 张"
+    : batch
+      ? "正在打印…"
+      : preparing
+        ? "生成预览…"
+        : photo && !ok
+          ? "连接后打印"
+          : "打印 " + copies + " 张";
   $("change").disabled = $("empty").disabled = busy === "print" || loading || preparing;
   $("query").disabled = locked || !ok;
   $("confirm").disabled = locked || !ok || !proof;
@@ -691,6 +710,19 @@ function clearProof() {
   $("finalImage").removeAttribute("src");
 }
 $("proof").onclose = clearProof;
+$("less").onclick = () => {
+  copies = Math.max(1, copies - 1);
+  renderState();
+};
+$("more").onclick = () => {
+  copies = Math.min(maxCopies, copies + 1);
+  renderState();
+};
+$("stopRemaining").onclick = () => {
+  if (!batch) return;
+  batch.stop = true;
+  renderState();
+};
 $("print").onclick = async () => {
   if (!photo || preparing || loading || state.busy || !supported) return;
   if (!connected()) return check();
@@ -698,7 +730,9 @@ $("print").onclick = async () => {
   renderState();
   try {
     const blob = await printable();
-    proof = { blob, src: URL.createObjectURL(blob), owner: client };
+    proof = { blob, src: URL.createObjectURL(blob), owner: client, total: copies };
+    $("paperCount").textContent = "米家口袋打印机 1S · 需 " + copies + " 张相纸";
+    $("confirm").lastElementChild.textContent = "确认打印 " + copies + " 张";
     $("finalImage").src = proof.src;
     await $("finalImage").decode();
     if (!connected() || proof.owner !== client) throw new UserIssue("蓝牙已断开，请重新连接。");
@@ -714,10 +748,12 @@ $("print").onclick = async () => {
 function progress(p) {
   if (p.phase === "checking") state.message = "正在检查设备状态…";
   if (p.phase === "creating") {
-    didSubmit = true;
+    // The user can stop during the asynchronous ready check, before print_job is sent.
+    if (batch.stop) throw stopped;
+    batch.submitted = true;
     state.number = null;
     storeLocal("job", "");
-    state.message = "正在创建单张任务…";
+    state.message = "正在创建打印任务…";
   }
   if (p.phase === "sending") {
     if (!state.number) {
@@ -739,42 +775,99 @@ function progress(p) {
   }
   renderState();
 }
-$("confirm").onclick = async () => {
-  if (!proof || state.busy || !connected() || proof.owner !== client) return;
-  const { blob, owner } = proof;
-  clearProof();
-  $("proof").close();
-  state.percent = 0;
-  state.error = "";
-  state.message = "准备打印…";
-  lastJob = null;
-  didSubmit = false;
-  sawCard = false;
-  calibration = false;
-  queryResult = "";
-  begin("print");
-  try {
-    const data = new Uint8Array(await blob.arrayBuffer());
-    const out = await owner.print(data, progress);
+async function printCopies(owner, data) {
+  while (batch.done < batch.total && !batch.stop) {
+    if (client !== owner || owner.closed) throw new UserIssue("蓝牙连接中断。");
+    lastJob = null;
+    calibration = false;
+    owner.nextStatus = 0;
+    state.percent = 0;
+    let out;
+    try {
+      out = await owner.print(data, progress);
+    } catch (e) {
+      if (e === stopped) return;
+      throw e;
+    }
     if (
-      !lastJob ||
-      lastJob.job_id !== out.jobId ||
+      lastJob?.job_id !== out.jobId ||
+      lastJob.job_state !== "finished" ||
       (lastJob.prt_copies != null && lastJob.prt_copies !== 1)
     ) {
       throw new UserIssue("任务号或打印份数未确认。");
     }
     if (out.status && connected()) deviceStatus(out.status);
     else state.device = null;
-    state.message = "任务 #" + out.jobId + " 已完成，请取走照片。" + (sawCard ? " 已收到校准状态。" : "");
+    batch.done++;
+    batch.submitted = false;
+    if (batch.done === batch.total || batch.stop) return;
+
+    // A finished job can precede the printer returning to idle. Only recheck status.
+    let status = out.status;
+    for (
+      let i = 0;
+      i < 6 && status?.error === 0 && ["processing", "printing"].includes(status.category);
+      i++
+    ) {
+      state.message = "已完成 " + batch.done + " 张，正在等待打印机空闲…";
+      state.percent = 0;
+      renderState();
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (batch.stop) return;
+      status = await owner.getStatus();
+      deviceStatus(status);
+      if (batch.stop) return;
+    }
+    assertReadyToPrint(status);
+  }
+}
+$("confirm").onclick = async () => {
+  if (!proof || state.busy || !connected() || proof.owner !== client) return;
+  const { blob, owner, total } = proof;
+  clearProof();
+  $("proof").close();
+  batch = { total, done: 0, submitted: false, stop: false };
+  state.percent = 0;
+  state.error = "";
+  state.message = "准备打印…";
+  sawCard = false;
+  queryResult = "";
+  document.querySelector(".workspace").inert = document.querySelector(".adjust").inert = true;
+  begin("print");
+  try {
+    const data = new Uint8Array(await blob.arrayBuffer());
+    await printCopies(owner, data);
+    if (batch.done < total) {
+      state.message =
+        "已停止，已完成 " +
+        batch.done +
+        "/" +
+        total +
+        " 张，剩余 " +
+        (total - batch.done) +
+        " 张未提交。";
+    } else {
+      const summary =
+        total === 1 ? "任务 #" + state.number + " 已完成" : "已完成 " + total + "/" + total + " 张";
+      state.message = summary + "，请取走照片。" + (sawCard ? " 已收到校准状态。" : "");
+    }
   } catch (e) {
     if (e?.code === "not-ready" && e.detail?.category && Number.isInteger(e.detail.error))
       deviceStatus(e.detail);
     state.message = "";
     state.error =
-      (state.number && didSubmit ? "任务 #" + state.number + " · " : "") +
+      (total > 1 ? "已完成 " + batch.done + "/" + total + " 张。" : "") +
+      (state.number && batch.submitted ? "任务 #" + state.number + " · " : "") +
       explain(e) +
-      (didSubmit ? " 请核对出纸，勿重复提交。" : " 未提交照片。");
+      (batch.submitted
+        ? " 请核对出纸，勿重复提交。"
+        : batch.done
+          ? " 剩余照片未提交。"
+          : " 未提交照片。");
   } finally {
+    document.querySelector(".workspace").inert = document.querySelector(".adjust").inert = false;
+    batch = null;
+    copies = 1;
     calibration = false;
     state.busy = "";
     renderState();

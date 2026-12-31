@@ -64,20 +64,29 @@
 <div class="tone"><b>ZINK 增强</b><div class="seg small" id="tone" role="group" aria-label="提亮暗部，轻微增强暖色"><button data-tone="0" aria-pressed="true">关</button><button data-tone="1" aria-pressed="false">柔和</button><button data-tone="2" aria-pressed="false">强</button></div></div>
 </section>
 <div class="actions">
+<div class="printRow">
+<div id="copyPicker" role="group" aria-label="打印份数" title="打印份数（1–10 份）">
+<button id="less" aria-label="减少份数" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+<output id="copies" aria-label="打印份数">1 份</output>
+<button id="more" aria-label="增加份数" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+</div>
+<button id="stopRemaining" hidden>停止后续</button>
 <button id="print" class="primary" disabled><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>打印 1 张</span></button>
+</div>
 <div id="notice" role="status" aria-live="polite">选择照片后即可预览并确认打印</div>
 <div class="meter" hidden><div id="meter"></div></div>
 </div>
 </aside></main>
-<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V6</span></footer>
+<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V6.1</span></footer>
 </div>
-<dialog id="proof"><h2>确认打印</h2><p>米家口袋打印机 1S · 1 张相纸</p><img id="finalImage" alt="即将打印的照片"><small>安全线不会印出，实际边缘和颜色可能略有差异。</small><div class="dialogActions"><button data-close>返回调整</button><button id="confirm" class="primary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg>确认打印 1 张</button></div></dialog>
+<dialog id="proof"><h2>确认打印</h2><p id="paperCount"></p><img id="finalImage" alt="即将打印的照片"><small>安全线不会印出，实际边缘和颜色可能略有差异。</small><div class="dialogActions"><button data-close>返回调整</button><button id="confirm" class="primary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>确认打印 1 张</span></button></div></dialog>
 <dialog id="tasks"><div class="row"><h2>任务查询</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p id="recent"></p><form id="lookup"><input id="number" aria-label="打印任务号" inputmode="numeric" required pattern="[0-9]{1,10}" maxlength="10" placeholder="输入任务号"><button id="query" class="primary">查询</button></form><p id="result" role="status">仅向打印机查询，不会重新提交照片。</p></dialog>
 <dialog id="info"><div class="row"><h2>使用帮助</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <h3>首次连接</h3><p>先在 Windows 中配对，断开手机和其他打印工具的连接。用桌面版 Chrome 或 Edge 打开本页，点击「连接打印机」，在弹窗中选择自己的米家口袋打印机。此时只查询信息，不会出纸。</p>
 <h3>无法从设备读取地址？</h3><p>点击连接按钮旁的设置图标，展开「备用方法」，查询并填写完整的 12 位蓝牙地址。连接成功后可以记住地址。断开后可在设置中清除记录。</p>
 <p>也可以使用 <a href="https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest" target="_blank" rel="noopener noreferrer">Windows 离线版</a>。解压后运行「自动识别.exe」，它会读取配对记录并打开同目录的网页。离线版和在线版分别记住地址。</p>
 <h3>调整照片</h3><p>拖入照片、从剪贴板粘贴，或点击选择。横图会自动转向。「完整」保留整张照片，「铺满」居中裁切，「留边」预留白框。拖动画面或用方向键调整位置，滚轮可缩放。重要内容请放在虚线内。</p>
+<h3>同一张照片打印多份</h3><p>用打印按钮左侧的 − 和 + 选择 1–10 份，每份用一张相纸。确认一次后逐张打印。点「停止后续」可停掉剩余份数，已提交的那张仍会继续打印。换照片或本次打印结束后，份数恢复为 1。</p>
 <h3>颜色和出纸</h3><p>ZINK 增强会适度提亮暗部和暖色，默认关闭。确认前可查看实际发送的图像。打印时请保持本页打开，勿重复提交。如连接中断，可用任务号查询结果。</p>
 <p class="muted">非小米官方软件。适用于 Windows 和米家口袋照片打印机 1S。关闭页面即可退出。照片只在浏览器内处理。</p></dialog>
 <dialog id="pair">

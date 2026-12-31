@@ -82,13 +82,11 @@ fs.mkdirSync(artifacts, { recursive: true });
       return canvas.toDataURL("image/png").split(",")[1];
     });
     const upload = () =>
-      page
-        .locator("#file")
-        .setInputFiles({
-          name: "sample.png",
-          mimeType: "image/png",
-          buffer: Buffer.from(sample, "base64"),
-        });
+      page.locator("#file").setInputFiles({
+        name: "sample.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(sample, "base64"),
+      });
     const print = async () => {
       await page.click("#print");
       await page.waitForSelector("#proof[open]");
@@ -129,13 +127,14 @@ fs.mkdirSync(artifacts, { recursive: true });
     await snap("calibrating");
     await wait("#notice", "任务 #68 已完成");
     console.log(await page.textContent("#notice"));
-    let written = await page.evaluate(async () => {
-      const a = new Uint8Array(await photos.at(-1).arrayBuffer());
-      let v = "";
-      for (let i = 0; i < a.length; i += 24000) v += toBase(a.subarray(i, i + 24000));
-      return { written: transmissions, jpeg: v };
-    });
-    fs.writeFileSync(path.join(artifacts, "transcript.json"), JSON.stringify(written));
+    const transcript = () =>
+      page.evaluate(async () => {
+        const a = new Uint8Array(await photos.at(-1).arrayBuffer());
+        let v = "";
+        for (let i = 0; i < a.length; i += 24000) v += toBase(a.subarray(i, i + 24000));
+        return { written: transmissions, jpeg: v };
+      });
+    fs.writeFileSync(path.join(artifacts, "transcript.json"), JSON.stringify(await transcript()));
     await page.click("#history");
     await page.click("#query");
     await wait("#result", "已完成");
@@ -245,7 +244,10 @@ fs.mkdirSync(artifacts, { recursive: true });
     await page.click("#check");
     await wait("#charge", "87%");
     assert.equal(await tx(), hosted ? 2 : 1);
-    assert.deepEqual(await page.evaluate(() => [opens, chooser, queries.length]), hosted ? [2, 1, 1] : [1, 1, 0]);
+    assert.deepEqual(
+      await page.evaluate(() => [opens, chooser, queries.length]),
+      hosted ? [2, 1, 1] : [1, 1, 0],
+    );
     assert.equal(await memory(), "02:00:00:00:12:34");
     await page.click("#leave");
     await page.reload();
@@ -254,6 +256,91 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.equal(await tx(), 1);
     console.log(
       "PASS: read-only address query, manual fallback, local-only launcher, remember, no-cache, cancellation and incomplete replies.",
+    );
+    const prepareCopies = async (mode) => {
+      await fresh(mode);
+      await page.click("#config");
+      await page.fill("#address", "020000001234");
+      await page.click("#pairGo");
+      await wait("#charge", "87%");
+      await upload();
+      await page.click("#more");
+      await page.click("#more");
+      assert.equal(await page.textContent("#print"), "打印 3 张");
+    };
+    const commands = () =>
+      page.evaluate(() => transmissions.filter((s) => atob(s).charCodeAt(3) === 1).length);
+    await prepareCopies("batch");
+    await page.click("#less");
+    assert.equal(await page.textContent("#copies"), "2 份");
+    for (let i = 2; i < 10; i++) await page.click("#more");
+    assert(await page.isDisabled("#more"));
+    await page.setViewportSize({ width: 320, height: 620 });
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    await page.click("#print");
+    await wait("#paperCount", "10 张相纸");
+    assert.equal(await page.textContent("#confirm"), "确认打印 10 张");
+    await snap("copies-small");
+    await page.click("#proof [data-close]");
+    assert.equal(await tx(), 1);
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await upload();
+    await wait("#copies", "1 份");
+    assert(await page.isDisabled("#less"));
+    await page.click("#more");
+    await page.click("#more");
+    await snap("copies");
+    await page.click("#print");
+    await wait("#paperCount", "3 张相纸");
+    await snap("copies-confirm");
+    await page.click("#confirm");
+    await wait("#notice", "已完成 3/3 张");
+    assert.equal(await page.textContent("#copies"), "1 份");
+    assert.equal(await commands(), 13);
+    fs.writeFileSync(path.join(artifacts, "copies.json"), JSON.stringify(await transcript()));
+
+    await prepareCopies("batch-busy");
+    await print();
+    await wait("#notice", "正在等待打印机空闲");
+    assert.equal(await commands(), 5);
+    await wait("#notice", "已完成 3/3 张");
+    assert.equal(await commands(), 14);
+
+    for (const mode of ["batch-stop", "batch-before"]) {
+      await prepareCopies(mode);
+      await print();
+      await page.waitForFunction(() => !!window.releaseReply);
+      assert(await page.isDisabled("#print"));
+      assert(await page.isDisabled("#change"));
+      assert(await page.locator(".adjust").evaluate((element) => element.inert));
+      if (mode === "batch-stop") await snap("copies-printing");
+      await page.click("#stopRemaining");
+      assert(await page.isDisabled("#stopRemaining"));
+      await page.evaluate(() => window.releaseReply());
+      await wait("#notice", "剩余 2 张未提交");
+      assert(await page.isEnabled("#change"));
+      assert(!(await page.locator(".adjust").evaluate((element) => element.inert)));
+      assert.equal(await commands(), mode === "batch-stop" ? 5 : 6);
+      assert.equal(await page.textContent("#copies"), "1 份");
+    }
+    for (const [mode, message, count] of [
+      ["batch-paper", "没有相纸", 6],
+      ["batch-after", "打印头过热", 5],
+      ["batch-lost", "勿重复提交", 7],
+      ["batch-wrong", "打印份数未确认", 5],
+    ]) {
+      await prepareCopies(mode);
+      await print();
+      await wait("#notice", message);
+      assert.match(
+        await page.textContent("#notice"),
+        mode === "batch-wrong" ? /已完成 0\/3 张/ : /已完成 1\/3 张/,
+      );
+      assert.equal(await commands(), count);
+      assert.equal(await page.textContent("#copies"), "1 份");
+    }
+    console.log(
+      "PASS: copy limits, confirmation, sequential jobs, stopping, paper, disconnect and uncertain count.",
     );
     assert.deepEqual(fail, []);
     console.log(

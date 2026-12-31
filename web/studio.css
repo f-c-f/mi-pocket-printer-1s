@@ -617,6 +617,35 @@ input[type="range"]::-moz-range-progress {
 .actions {
   padding: 0 1px;
 }
+.printRow {
+  display: flex;
+  gap: 12px;
+}
+#copyPicker,
+#stopRemaining {
+  flex: 0 0 132px;
+  display: flex;
+  align-items: center;
+  border-radius: 13px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  font-size: 15px;
+  font-weight: 600;
+}
+#copyPicker button {
+  flex: 1;
+  align-self: stretch;
+  border-radius: 12px;
+}
+#copyPicker button:hover:not(:disabled),
+#stopRemaining:hover:not(:disabled) {
+  background: #faeadd;
+}
+#copies {
+  width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .primary {
   height: 48px;
   padding: 0 20px;
@@ -631,7 +660,8 @@ input[type="range"]::-moz-range-progress {
 }
 #print {
   height: 54px;
-  width: 100%;
+  flex: 1;
+  padding: 0 8px;
   gap: 10px;
   font-size: 17px;
 }
@@ -912,6 +942,17 @@ form {
   }
 }
 @media (max-width: 370px) {
+  #copyPicker,
+  #stopRemaining {
+    flex-basis: 114px;
+  }
+  #print {
+    gap: 6px;
+    font-size: 15px;
+  }
+  #print .icon {
+    display: none;
+  }
   .toolbar button .icon {
     display: none;
   }
