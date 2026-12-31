@@ -98,22 +98,100 @@ fs.mkdirSync(artifacts, { recursive: true });
       await page.reload();
       await page.evaluate((v) => (window.mode = v), mode);
     };
+    const statusQuery = { method: "mixed_status", params: {}, id: 1 };
     await page.click("#check");
     await wait("#charge", "87%");
-    assert.equal(await tx(), 2);
+    assert.deepEqual(await page.evaluate(() => [chooser, opens, closes, queries]), [
+      1,
+      1,
+      0,
+      [statusQuery],
+    ]);
+    assert.equal(await tx(), 1);
+    assert.equal(await memory(), null);
+    assert.match(await page.textContent("#when"), /免地址直连/);
+    await snap("direct");
+    await page.evaluate(() => (window.mode = "batch-direct"));
+    await upload();
+    await page.click("#more");
+    await page.click("#print");
+    await page.waitForSelector("#proof[open]");
+    assert.equal(await tx(), 1);
+    await page.click("#confirm");
+    await wait("#notice", "已完成 2/2 张");
+    assert(await page.evaluate(() => transmissions.some((s) => atob(s).charCodeAt(3) === 2)));
+    await page.click("#check");
+    await page.waitForSelector("#check:enabled");
+    assert.deepEqual(await page.evaluate(() => queries.map((q) => q.method)), [
+      "mixed_status",
+      "mixed_status",
+      "print_job",
+      "job_info",
+      "mixed_status",
+      "mixed_status",
+      "print_job",
+      "job_info",
+      "mixed_status",
+      "mixed_status",
+    ]);
+    assert.deepEqual(await page.evaluate(() => [opens, closes]), [1, 0]);
+    assert.equal(await memory(), null);
+    await page.click("#leave");
+    await wait("#light", "未连接");
+    assert.equal(await page.evaluate(() => closes), 1);
+    await fresh("missing");
+    await page.click("#check");
+    await wait("#linkHint", "校准卡");
+    assert.deepEqual(await page.evaluate(() => [opens, closes, queries]), [1, 0, [statusQuery]]);
+    assert.match(await page.textContent("#when"), /免地址直连/);
+    assert.equal(await memory(), null);
+    console.log(
+      "PASS: one direct link for status, two confirmed photos and refresh, no address lookup or storage.",
+    );
+
+    await fresh("fallback");
+    await page.click("#check");
+    await wait("#charge", "87%");
+    assert.equal(await tx(), 3);
     assert.equal(await memory(), "02:00:00:00:12:34");
     assert.deepEqual(await page.evaluate(() => [chooser, opens, closes, queries]), [
       1,
       2,
       1,
-      [{ method: "get_prop", params: ["device_info"], id: 1 }],
+      [statusQuery, { method: "get_prop", params: ["device_info"], id: 2 }],
     ]);
+    assert.match(await page.textContent("#when"), /地址连接/);
     await snap("auto-ok");
+    await page.click("#leave");
+    // This printer will supply an address if asked. The explicit trial must stop at status.
+    await page.click("#config");
+    await page.click("#tryDirect");
+    await wait("#linkHint", "未收到有效");
+    assert.deepEqual(await page.evaluate(() => [opens, closes, queries.length, queries.at(-1)]), [
+      3,
+      3,
+      3,
+      statusQuery,
+    ]);
+    assert.equal(await memory(), "02:00:00:00:12:34");
+    await page.reload();
+    await page.click("#config");
+    await page.click("#tryDirect");
+    await wait("#charge", "87%");
+    assert.match(await page.textContent("#when"), /免地址直连/);
+    assert.deepEqual(await page.evaluate(() => [chooser, opens, closes, queries]), [
+      1,
+      1,
+      0,
+      [statusQuery],
+    ]);
+    assert.equal(await memory(), "02:00:00:00:12:34");
     await page.click("#leave");
     await page.reload();
     await page.click("#check");
     await wait("#charge", "87%");
     assert.equal(await tx(), 1);
+    assert.deepEqual(await page.evaluate(() => queries), []);
     await upload();
     await page.waitForSelector("#canvas:visible");
     await page.click("[data-fit=frame]");
@@ -190,30 +268,38 @@ fs.mkdirSync(artifacts, { recursive: true });
     await page.click("#pairGo");
     await wait("#charge", "87%");
     assert.equal(await memory(), null);
-    await fresh("object");
-    await page.click("#check");
-    await page.waitForSelector("#linkHint:visible, #leave:visible");
-    assert.equal(await memory(), "02:00:00:00:12:34");
+    for (const mode of ["object", "silentStatus"]) {
+      await fresh(mode);
+      await page.click("#check");
+      await page.waitForSelector("#leave:visible", { timeout: 9000 });
+      assert.equal(await memory(), "02:00:00:00:12:34");
+      assert.deepEqual(await page.evaluate(() => [opens, closes, queries.length]), [2, 1, 2]);
+    }
     for (const mode of [
       "invalid",
       "absent",
       "invalidStatus",
       "cancel",
       "refused",
+      "dropConnect",
       "multiple",
       "noReply",
     ]) {
       await fresh(mode);
       await page.click("#check");
-      await page.waitForSelector("#linkHint:visible", { timeout: 8500 });
+      await page.waitForSelector("#linkHint:visible", { timeout: 14000 });
       if (mode === "invalid") await snap("auto-failed");
       const canEnterAddress = ["invalid", "absent", "refused", "multiple", "noReply"].includes(mode);
       assert.equal(await page.isVisible("#enterAddress"), canEnterAddress);
-      const sent = mode === "cancel" ? 0 : mode === "invalidStatus" ? 2 : 1;
+      const sessions = mode === "cancel" ? 0 : mode === "invalidStatus" ? 2 : 1;
+      const sent = mode === "cancel" ? 0 : ["dropConnect", "refused"].includes(mode) ? 1 : sessions + 1;
       assert.equal(await tx(), sent);
       assert.equal(await memory(), null);
-      assert.deepEqual(await page.evaluate(() => [opens, closes]), [sent, sent]);
+      assert.deepEqual(await page.evaluate(() => [opens, closes]), [sessions, sessions]);
+      if (mode === "noReply") assert.match(await page.textContent("#linkHint"), /未回复/);
       if (mode === "refused") {
+        assert.match(await page.textContent("#linkHint"), /-8201/);
+        await snap("refused");
         await page.click("#enterAddress");
         assert.equal(await page.isVisible("#where[open] #command"), true);
         await page.fill("#address", "020000001234");
@@ -235,7 +321,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     if (hosted) {
       // A link to the public site must never supply the printer's address.
       assert.equal(await page.inputValue("#address"), "");
-      assert.equal(await page.textContent("#when"), "自动识别地址");
+      assert.equal(await page.textContent("#when"), "优先免地址直连");
     } else {
       assert.equal(new URL(page.url()).hash, "");
       assert.equal(await page.textContent("#when"), "Windows 已识别");
@@ -243,12 +329,12 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     await page.click("#check");
     await wait("#charge", "87%");
-    assert.equal(await tx(), hosted ? 2 : 1);
+    assert.equal(await tx(), 1);
     assert.deepEqual(
       await page.evaluate(() => [opens, chooser, queries.length]),
-      hosted ? [2, 1, 1] : [1, 1, 0],
+      hosted ? [1, 1, 1] : [1, 1, 0],
     );
-    assert.equal(await memory(), "02:00:00:00:12:34");
+    assert.equal(await memory(), hosted ? null : "02:00:00:00:12:34");
     await page.click("#leave");
     await page.reload();
     await page.click("#check");

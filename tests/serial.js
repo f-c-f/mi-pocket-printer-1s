@@ -101,31 +101,33 @@
             payload = [{ job_id: 69, job_state: "finished", prt_copies: 1 }];
           if (mode === "other") payload = { category: "idle", error: 0, "battery-level": 54 };
           const plain = (b[19] & 12) === 0;
+          let replyId = id;
           if (plain) {
             const query = JSON.parse(new TextDecoder().decode(b.slice(20, -2)).replace(/\0+$/, ""));
             queries.push(query);
-            if (
-              query.method !== "get_prop" ||
-              query.params.length !== 1 ||
-              query.params[0] !== "device_info"
-            )
-              throw Error("unexpected first query");
-            payload = [
-              {
-                mac:
-                  mode === "invalid"
-                    ? "00:00:00:00:00:00"
-                    : mode === "absent"
-                      ? null
-                      : "02-00-00-00-12-34",
-              },
-            ];
+            // On this connection photo frames and commands share a sequence.
+            replyId = query.id;
             if (mode === "noReply") return;
-            if (mode === "object") payload = payload[0];
-            if (mode === "multiple") payload.push({ mac: "02:01:02:03:12:34" });
+            if (mode === "dropConnect") {
+              this.dispatchEvent(new Event("disconnect"));
+              return;
+            }
+            if (query.method === "mixed_status") {
+              if (mode === "silentStatus") return;
+              if (["fallback", "invalid", "absent", "object", "multiple", "invalidStatus"].includes(mode))
+                payload = { category: "idle" };
+            } else if (query.method === "get_prop") {
+              if (query.params.length !== 1 || query.params[0] !== "device_info")
+                throw Error("unexpected query");
+              const mac =
+                mode === "invalid" ? "00:00:00:00:00:00" : mode === "absent" ? null : "02-00-00-00-12-34";
+              payload = mode === "object" ? { mac } : [{ mac }];
+              if (mode === "multiple") payload.push({ mac: "02:01:02:03:12:34" });
+            } else if (!["print_job", "job_info"].includes(query.method))
+              throw Error("unexpected command");
           }
           if (!plain && mode === "invalidStatus") payload = { mac: "020000001234" };
-          const frame = response(id, payload, mode === "other" ? 100 : 1);
+          const frame = response(replyId, payload, mode === "other" ? 100 : 1);
           if ((mode === "batch-stop" && id === 4) || (mode === "batch-before" && id === 6)) {
             window.releaseReply = () => this.c.enqueue(frame);
             return;

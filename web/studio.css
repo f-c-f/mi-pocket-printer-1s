@@ -1034,6 +1034,16 @@ form {
   width: 100%;
   margin: 16px 0 5px;
 }
+#tryDirect {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 5px;
+  border: 1px solid var(--edge);
+  color: #a33816;
+}
+#tryDirect:hover {
+  background: #faeadd;
+}
 details {
   margin-top: 14px;
   padding: 13px 15px;

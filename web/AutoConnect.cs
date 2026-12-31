@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("口袋冲印室 · 1S 自动识别")]
 [assembly: AssemblyDescription("从 Windows 已配对的蓝牙设备中查找米家口袋照片打印机，打开本地网页。")]
-[assembly: AssemblyVersion("6.1.0.0")]
+[assembly: AssemblyVersion("6.2.0.0")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 internal static class AutoConnect

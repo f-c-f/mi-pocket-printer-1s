@@ -303,10 +303,10 @@ if (!currentAddress && $("remember").checked) {
   currentAddress = address(stored("address"));
   if (currentAddress) addressSource = "已记住地址";
 }
-let readingAddress = false;
+let connectionStep = "";
+let offerAddress = false;
 state.number = Number(stored("job")) || null;
 const supported = isWebSerialSupported() && window.isSecureContext;
-const addressHelp = "未能自动读取蓝牙地址。请确认打印机已配对且未被占用，或填写一次完整地址。";
 const cardNotice = "正在识别橙色校准卡，退卡后会继续打印。请勿拉卡。";
 const errors = {
   5002: "设备不接受当前打印参数。",
@@ -344,9 +344,12 @@ const states = {
   finished: "已完成",
   error: "出错",
 };
-function explain(e) {
+function printerCode(e) {
   const detail = e?.detail;
-  const err = detail?.error?.code ?? detail?.error ?? detail?.params?.code ?? detail?.code;
+  return detail?.error?.code ?? detail?.error ?? detail?.params?.code ?? detail?.code;
+}
+function explain(e) {
+  const err = printerCode(e);
   if (typeof err === "number" && err)
     return (errors[Math.abs(err)] || "打印机报告错误。") + "（" + err + "）";
   if (e instanceof UserIssue) return e.message;
@@ -368,6 +371,7 @@ function explain(e) {
   );
 }
 class UserIssue extends Error {}
+class AddressIssue extends UserIssue {}
 const connected = () => !!client && !client.closed;
 function isCard(row) {
   return [row?.job_state, row?.category, row?.sub_category, row?.stage].some(
@@ -375,7 +379,7 @@ function isCard(row) {
   );
 }
 function deviceStatus(s) {
-  if (!s || typeof s.category !== "string" || !Number.isInteger(s.error))
+  if (!s || typeof s.category !== "string" || !s.category.trim() || !Number.isInteger(s.error))
     throw new UserIssue("未取得有效状态，请核对打印机。");
   const power = s.battery_pct ?? s["battery-level"];
   const battery = Number.isFinite(power) && power >= 0 && power <= 100 ? power : null;
@@ -392,6 +396,15 @@ function deviceStatus(s) {
 // The 1S may report smart_sheet as the device sub-category instead of a job state.
 class PocketPrinter extends PrinterClient {
   nextStatus = 0;
+  constructor(transport, mac) {
+    super(transport, {
+      wire: mac ? legacyWireFormat(mac) : plainWireFormat(),
+      firstId: 1,
+      settings: [],
+      timing: { rpcMs: mac ? 10000 : 5200, jobInfoMs: 5000, maxPendingMs: 120000, jobTimeoutMs: 220000 },
+    });
+    this.direct = !mac;
+  }
   async getJobInfo(jobId) {
     const row = await super.getJobInfo(jobId);
     if (!this.printing || !row) return row;
@@ -452,11 +465,14 @@ function renderState() {
         ? "正在校准"
         : "状态 · " + (states[d.status] || d.status)
     : "蓝牙 · 1S 国行";
-  $("when").textContent = d ? "读取于 " + d.time : cfg ? addressSource : "自动识别地址";
-  $("check").lastElementChild.textContent = readingAddress
-    ? "正在识别地址…"
-    : busy === "connect"
-      ? "正在连接…"
+  $("when").textContent = d
+    ? (client?.direct ? "免地址直连" : "地址连接") + " · " + d.time
+    : cfg
+      ? addressSource
+      : "优先免地址直连";
+  $("check").lastElementChild.textContent =
+    busy === "connect"
+      ? connectionStep || "正在连接…"
       : busy === "check"
         ? "读取中…"
         : ok
@@ -471,7 +487,7 @@ function renderState() {
     ? "请用 Windows 桌面版 Chrome 或 Edge 打开，当前浏览器不支持蓝牙串口。"
     : linkHint || (d?.error && errors[Math.abs(d.error)]) || "";
   $("linkHint").hidden = !$("linkHint").textContent;
-  $("enterAddress").hidden = linkHint !== addressHelp || locked || ok;
+  $("enterAddress").hidden = !offerAddress || locked || ok;
   const multiple = batch?.total > 1;
   $("copyPicker").hidden = !!batch;
   if (!batch) $("copies").value = copies + " 份";
@@ -518,13 +534,14 @@ function renderState() {
 function begin(operation) {
   state.busy = operation;
   linkHint = "";
+  offerAddress = false;
   renderState();
 }
 function openSetup() {
   if (state.busy || connected()) return;
   $("address").value = currentAddress;
   $("pairHint").textContent = "";
-  $("where").open = linkHint === addressHelp;
+  $("where").open = offerAddress;
   $("pair").showModal();
   $($("where").open ? "address" : "pairGo").focus();
 }
@@ -549,6 +566,7 @@ $("forget").onclick = () => {
   state.number = null;
   queryResult = "";
   linkHint = "";
+  offerAddress = false;
   $("address").value = "";
   $("pairHint").textContent = "已清除网页记住的地址和任务号。";
   const port = rememberedPort;
@@ -566,12 +584,16 @@ $("pairForm").onsubmit = (e) => {
   const raw = $("address").value.trim(),
     mac = address(raw);
   if (raw && !mac) {
-    $("pairHint").textContent = "留空可自动识别，或填写完整的 12 位十六进制地址。";
+    $("pairHint").textContent = "留空可尝试免地址直连，或填写完整的 12 位十六进制地址。";
     $("address").focus();
     return;
   }
   $("pair").close();
-  connect(mac, true);
+  connect(mac, { choose: true });
+};
+$("tryDirect").onclick = () => {
+  $("pair").close();
+  connect("", { choose: true, directOnly: true });
 };
 function onDisconnect(old) {
   if (client !== old) return;
@@ -593,26 +615,35 @@ async function disconnect() {
     renderState();
   }
 }
-async function discoverAddress(port) {
-  const transport = await WebSerialTransport.open(port, null);
-  const reader = new PrinterClient(transport, {
-    wire: plainWireFormat(),
-    settings: [],
-    firstId: 1,
-    timing: { rpcMs: 5200 },
-  });
-  try {
-    const info = await reader.getDeviceInfo();
-    const mac = address(info.mac);
-    if (!mac) throw new UserIssue("打印机没有返回有效的蓝牙地址。");
-    return mac;
-  } finally {
-    // Each RFCOMM connection keeps the mode of its first command.
-    await reader.close();
-  }
+function checkDirectError(printer, error) {
+  if (printer.closed) throw new UserIssue("蓝牙连接已断开，请重新连接。");
+  if (printerCode(error) === -8201)
+    throw new AddressIssue(
+      "打印机拒绝了免地址直连（-8201）。可在米家 App 添加打印机后断开手机蓝牙再试，或填写蓝牙地址。",
+    );
+  if (!(error instanceof UserIssue) && !["timeout", "unexpected-reply"].includes(error?.code))
+    throw error;
 }
-async function connect(mac, choose) {
+
+async function readBackupAddress(printer, cause) {
+  connectionStep = "正在查询备用地址…";
+  renderState();
+  const reason = cause.code === "timeout" ? "免地址直连超时" : "未收到有效的打印机状态";
+  try {
+    const info = await printer.getDeviceInfo();
+    const mac = address(info.mac);
+    if (mac) return mac;
+  } catch (e) {
+    checkDirectError(printer, e);
+    if (e.code === "timeout")
+      throw new AddressIssue(reason + "，打印机也未回复地址查询。请断开手机蓝牙后重试，或填写蓝牙地址。");
+  }
+  throw new AddressIssue(reason + "，也没读到有效的蓝牙地址。请手动填写完整地址。");
+}
+
+async function connect(mac, { choose = false, directOnly = false } = {}) {
   if (state.busy || !supported || connected()) return;
+  connectionStep = mac ? "正在用地址连接…" : "正在尝试免地址直连…";
   begin("connect");
   let candidate = null;
   try {
@@ -620,40 +651,48 @@ async function connect(mac, choose) {
     const id = port.getInfo().bluetoothServiceClassId;
     if (id !== 0x1101 && String(id).toLowerCase() !== BLUETOOTH.sppServiceClassId)
       throw new UserIssue("请选择打印机的蓝牙串口，不能使用普通 USB 串口。");
-    const discover = !mac;
-    if (discover) {
-      readingAddress = true;
-      renderState();
+
+    let discovered = false;
+    if (!mac) {
+      candidate = new PocketPrinter(await WebSerialTransport.open(port, null), null);
       try {
-        mac = await discoverAddress(port);
+        deviceStatus(await candidate.getStatus());
       } catch (e) {
-        if (e?.code === "transport" || e?.code === "closed") throw e;
-        throw new UserIssue(addressHelp);
-      } finally {
-        readingAddress = false;
-        renderState();
+        checkDirectError(candidate, e);
+        if (directOnly)
+          throw new AddressIssue(
+            e.code === "timeout"
+              ? "打印机未回复免地址状态查询。可改用地址连接。"
+              : "未收到有效的打印机状态。可改用地址连接。",
+          );
+        mac = await readBackupAddress(candidate, e);
+        discovered = true;
+        // Only switching to the address-based mode requires a fresh RFCOMM connection.
+        await candidate.close();
       }
     }
-    const transport = discover
-      ? await WebSerialTransport.reopen(port, mac)
-      : await WebSerialTransport.open(port, mac);
-    candidate = new PocketPrinter(transport, {
-      wire: legacyWireFormat(mac),
-      firstId: 1,
-      settings: [],
-      timing: { rpcMs: 10000, jobInfoMs: 5000, maxPendingMs: 120000, jobTimeoutMs: 220000 },
-    });
-    const status = await candidate.getStatus();
+    if (mac) {
+      connectionStep = discovered ? "已获取地址，正在重连…" : "正在用地址连接…";
+      renderState();
+      const transport = discovered
+        ? await WebSerialTransport.reopen(port, mac)
+        : await WebSerialTransport.open(port, mac);
+      candidate = new PocketPrinter(transport, mac);
+      deviceStatus(await candidate.getStatus());
+    }
     if (candidate.closed) throw new UserIssue("蓝牙连接已断开。");
-    deviceStatus(status);
     client = candidate;
-    if (discover) addressSource = "打印机已识别";
-    else if (currentAddress !== mac) addressSource = "已验证地址";
-    currentAddress = mac;
-    rememberedPort = port;
+    // A temporary direct connection may belong to a different printer than the saved address.
+    rememberedPort = !mac && currentAddress ? null : port;
     candidate.onClose = () => onDisconnect(candidate);
-    if ($("remember").checked && !storeLocal("address", mac)) say("连接成功，浏览器未允许记住地址。");
-    else if (discover || addressSource === "Windows 已识别") say("已自动获取蓝牙地址，打印机连接成功。");
+    if (mac) {
+      if (discovered) addressSource = "打印机已识别";
+      else if (currentAddress !== mac) addressSource = "已验证地址";
+      currentAddress = mac;
+      if ($("remember").checked && !storeLocal("address", mac)) say("连接成功，浏览器未允许记住地址。");
+      else if (discovered || addressSource === "Windows 已识别")
+        say("已自动获取蓝牙地址，打印机连接成功。");
+    }
     if (!state.number || !state.error) {
       state.error = "";
       state.message = "";
@@ -665,14 +704,16 @@ async function connect(mac, choose) {
     client = null;
     rememberedPort = null;
     linkHint = explain(e);
+    offerAddress = e instanceof AddressIssue;
   } finally {
+    connectionStep = "";
     state.busy = "";
     renderState();
   }
 }
 async function check() {
   if (state.busy) return;
-  if (!connected()) return connect(currentAddress, false);
+  if (!connected()) return connect(currentAddress);
   begin("check");
   try {
     deviceStatus(await client.getStatus());

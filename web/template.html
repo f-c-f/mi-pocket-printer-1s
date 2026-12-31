@@ -77,13 +77,14 @@
 <div class="meter" hidden><div id="meter"></div></div>
 </div>
 </aside></main>
-<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V6.1</span></footer>
+<footer><span><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>仅在本机处理照片</span><span>蓝牙直连 <i></i> 1S · V6.2</span></footer>
 </div>
 <dialog id="proof"><h2>确认打印</h2><p id="paperCount"></p><img id="finalImage" alt="即将打印的照片"><small>安全线不会印出，实际边缘和颜色可能略有差异。</small><div class="dialogActions"><button data-close>返回调整</button><button id="confirm" class="primary"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z M17 11.5h1"/></svg><span>确认打印 1 张</span></button></div></dialog>
 <dialog id="tasks"><div class="row"><h2>任务查询</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div><p id="recent"></p><form id="lookup"><input id="number" aria-label="打印任务号" inputmode="numeric" required pattern="[0-9]{1,10}" maxlength="10" placeholder="输入任务号"><button id="query" class="primary">查询</button></form><p id="result" role="status">仅向打印机查询，不会重新提交照片。</p></dialog>
 <dialog id="info"><div class="row"><h2>使用帮助</h2><button data-close aria-label="关闭"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <h3>首次连接</h3><p>先在 Windows 中配对，断开手机和其他打印工具的连接。用桌面版 Chrome 或 Edge 打开本页，点击「连接打印机」，在弹窗中选择自己的米家口袋打印机。此时只查询信息，不会出纸。</p>
-<h3>无法从设备读取地址？</h3><p>点击连接按钮旁的设置图标，展开「备用方法」，查询并填写完整的 12 位蓝牙地址。连接成功后可以记住地址。断开后可在设置中清除记录。</p>
+<h3>免地址直连</h3><p>没有保存地址时，网页先读打印机状态。看到「免地址直连」就可以在同一次连接上打印。已保存地址时，点连接按钮旁的设置图标，选「仅尝试免地址直连」可试一次，不会清除原地址。</p>
+<h3>直连不成功？</h3><p>状态查询超时或回复格式不匹配时，默认连接会尝试向打印机读取地址。获取成功后会短暂断开并自动重连。若设备拒绝直连或无法读取地址，可在设置的「备用方法」中查找并填写完整的 12 位蓝牙地址。</p>
 <p>也可以使用 <a href="https://github.com/f-c-f/mi-pocket-printer-1s/releases/latest" target="_blank" rel="noopener noreferrer">Windows 离线版</a>。解压后运行「自动识别.exe」，它会读取配对记录并打开同目录的网页。离线版和在线版分别记住地址。</p>
 <h3>调整照片</h3><p>拖入照片、从剪贴板粘贴，或点击选择。横图会自动转向。「完整」保留整张照片，「铺满」居中裁切，「留边」预留白框。拖动画面或用方向键调整位置，滚轮可缩放。重要内容请放在虚线内。</p>
 <h3>同一张照片打印多份</h3><p>用打印按钮左侧的 − 和 + 选择 1–10 份，每份用一张相纸。确认一次后逐张打印。点「停止后续」可停掉剩余份数，已提交的那张仍会继续打印。换照片或本次打印结束后，份数恢复为 1。</p>
@@ -91,17 +92,18 @@
 <p class="muted">非小米官方软件。适用于 Windows 和米家口袋照片打印机 1S。关闭页面即可退出。照片只在浏览器内处理。</p></dialog>
 <dialog id="pair">
 <div class="row"><h2>蓝牙地址设置</h2><button data-close aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
-<p>留空可自动读取地址。若读取失败，请按下方「备用方法」查询完整地址，再选择对应的米家口袋打印机。</p>
+<p>留空时先尝试免地址直连，必要时再向打印机查询地址。填入完整地址可直接使用地址连接。</p>
 <form id="pairForm">
 <label for="address">打印机蓝牙地址（选填）</label>
-<input id="address" placeholder="自动识别" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
+<input id="address" placeholder="留空优先免地址直连" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30">
 <div class="row"><label class="remember"><input type="checkbox" id="remember" checked>在此浏览器记住地址</label><button id="forget" type="button">清除记录</button></div>
 <details id="where"><summary>备用方法 · 手动查找蓝牙地址</summary>
 <p>在米家 App 的设备信息中查找蓝牙地址，或点击下方按钮，把查询命令粘贴到已配对这台打印机的 Windows PowerShell，按回车。</p>
 <button id="copy" type="button">复制地址查询命令</button><code id="command">Get-PnpDevice -Class Bluetooth | Where-Object { $_.FriendlyName -match '口袋(照片)?打印机|Photo\s*Printer\s*1S' -and $_.InstanceId -like 'BTHENUM\DEV_*' } | ForEach-Object { $_.InstanceId.Substring(12,12) }</code>
 <p>将输出的 12 位地址粘贴到上方，可以不带冒号。命令只查询名称匹配的蓝牙设备，不修改系统。</p></details>
 <div id="pairHint" role="alert"></div>
-<button type="submit" class="primary" id="pairGo">选择蓝牙设备</button></form>
+<button type="submit" class="primary" id="pairGo">选择蓝牙设备</button>
+<button type="button" id="tryDirect">仅尝试免地址直连</button></form>
 </dialog>
 <dialog id="cards"><div class="row"><h2>橙色校准卡</h2><button data-close aria-label="关闭"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <svg class="stack" viewBox="0 0 348 156" role="img" aria-label="相纸光面朝上，校准卡在底部，条码朝下">
